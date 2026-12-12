@@ -12,7 +12,7 @@ export const MONETIZATION_CONFIG = {
    * 'early_access': Shows Early Access unlock modal with free demo/early-bird code & email/checkout CTA.
    * 'external_checkout': Links directly to Gumroad / Ko-fi / Lemon Squeezy checkout + license code unlock.
    */
-  mode: 'early_access' as 'early_access' | 'external_checkout',
+  mode: 'external_checkout' as 'early_access' | 'external_checkout',
 
   priceDisplay: {
     en: '$9.90',
@@ -24,15 +24,15 @@ export const MONETIZATION_CONFIG = {
     'zh-TW': 'US$24.00',
   },
 
-  /** Replace with your Gumroad / Ko-fi / Lemon Squeezy checkout URL when ready */
-  checkoutUrl: '',
+  /** Live Gumroad digital product checkout URL */
+  checkoutUrl: 'https://wyhycraft.gumroad.com/l/bxkmby',
 
   /**
    * Offline unlock codes (case-insensitive).
-   * - TIANMING2026: Built-in early-bird / creator verification code.
-   * - Add your Gumroad/Ko-fi post-purchase codes here.
+   * - TIANMING-VIP2026: Live Gumroad buyer unlock code delivered on purchase receipt.
+   * - TIANMING2026: Creator / early-bird test code.
    */
-  validUnlockCodes: ['TIANMING2026', 'ASTRAL-VIP', 'BAZI-PRO'],
+  validUnlockCodes: ['TIANMING-VIP2026', 'TIANMING2026', 'ASTRAL-VIP', 'BAZI-PRO'],
 
   /** AdSense stays cleanly disabled until you attach a custom domain & get approved */
   adsense: {

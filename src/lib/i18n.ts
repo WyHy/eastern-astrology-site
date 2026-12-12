@@ -107,8 +107,9 @@ export const UI_TEXT = {
     haveCodeBtn: 'Have an unlock code?',
     codePlaceholder: 'Enter code (e.g. TIANMING2026)',
     applyCodeBtn: 'Unlock',
-    codeInvalid: 'Invalid code. Try TIANMING2026 for Early Access preview.',
-    earlyAccessNote: 'Early Access Launch: Use code TIANMING2026 to preview the full dossier free while checkout is rolling out.',
+    codeInvalid: 'Invalid unlock code. Please check your Gumroad purchase receipt.',
+    earlyAccessNote:
+      'One-time payment via secure Gumroad checkout (Card / Apple Pay / PayPal). Receive your VIP unlock code instantly to unlock all 5 chapters and PDF export.',
     lockedChapters: '4 Locked Deep-Dive Chapters Included:',
     faqTitle: 'Frequently Asked Questions',
     disclaimer:
@@ -203,8 +204,9 @@ export const UI_TEXT = {
     haveCodeBtn: '已有解鎖兌換碼？',
     codePlaceholder: '輸入兌換碼（如 TIANMING2026）',
     applyCodeBtn: '立即解鎖',
-    codeInvalid: '兌換碼無效，早鳥公測期可使用 TIANMING2026 免費體驗。',
-    earlyAccessNote: '早鳥公測優惠：收款通道對接期間，輸入 TIANMING2026 即可免費解鎖完整深度命書與 PDF 匯出。',
+    codeInvalid: '兌換碼無效，請核對 Gumroad 購買收據中的解鎖碼。',
+    earlyAccessNote:
+      '透過 Gumroad 安全結帳（支援信用卡 / Apple Pay / PayPal），一次性解鎖全部 5 章深度命書與 PDF 匯出，付款後立即獲得 VIP 解鎖碼。',
     lockedChapters: '解鎖後立即閱讀以下 4 大深度章節：',
     faqTitle: '常見問題 FAQ',
     disclaimer: '本網站排盤與解讀結果僅供東方傳統文化探索、娛樂與自我反思參考，不構成任何醫療、法律或財務投資建議。',
