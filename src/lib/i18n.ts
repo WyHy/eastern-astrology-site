@@ -1,17 +1,76 @@
-export type Locale = 'en' | 'zh-TW';
+export type Locale = 'en' | 'zh-TW' | 'zh-CN';
 
 export const DEFAULT_LOCALE: Locale = 'en';
+
+const T2S_MAP: Record<string, string> = {
+  '書':'书','盤':'盘','運':'运','勢':'势','氣':'气','場':'场','實':'实','時':'时','機':'机',
+  '會':'会','發':'发','現':'现','業':'业','財':'财','開':'开','關':'关','係':'系','對':'对',
+  '與':'与','為':'为','這':'这','個':'个','來':'来','進':'进','過':'过','還':'还','點':'点',
+  '動':'动','強':'强','專':'专','屬':'属','壓':'压','應':'应','適':'适','選':'选','擇':'择',
+  '總':'总','結':'结','構':'构','組':'组','織':'织','領':'领','導':'导','長':'长','遠':'远',
+  '積':'积','穩':'稳','護':'护','衛':'卫','戰':'战','劃':'划','規':'规','則':'则','際':'际',
+  '鍵':'键','節':'节','變':'变','轉':'转','賽':'赛','極':'极','細':'细','膩':'腻','銳':'锐',
+  '覺':'觉','獨':'独','創':'创','價':'价','資':'资','產':'产','營':'营','顧':'顾','問':'问',
+  '諮':'咨','詢':'询','醫':'医','療':'疗','藝':'艺','術':'术','設':'设','計':'计','審':'审',
+  '體':'体','驗':'验','質':'质','標':'标','準':'准','紀':'纪','鍛':'锻','煉':'炼','鍊':'炼',
+  '礪':'砺','鋒':'锋','鐵':'铁','鋼':'钢','頑':'顽','剛':'刚','斷':'断','執':'执','講':'讲',
+  '義':'义','誠':'诚','蕩':'荡','陽':'阳','陰':'阴','熾':'炽','熱':'热','燈':'灯','爐':'炉',
+  '閱':'阅','讀':'读','試':'试','鎖':'锁','匯':'汇','鑑':'鉴','檔':'档','編':'编','號':'号',
+  '貴':'贵','緣':'缘','侶':'侣','溫':'温','愛':'爱','緒':'绪','內':'内','衝':'冲','沖':'冲',
+  '順':'顺','風':'风','險':'险','儲':'储','備':'备','擴':'扩','張':'张','調':'调','養':'养',
+  '頻':'频','視':'视','環':'环','顏':'颜','綠':'绿','藍':'蓝','紅':'红','黃':'黄','銀':'银',
+  '東':'东','農':'农','曆':'历','國':'国','歲':'岁','宮':'宫','數':'数','祿':'禄','權':'权',
+  '貪':'贪','門':'门','殺':'杀','軍':'军','貞':'贞','離':'离','從':'从','讓':'让','給':'给',
+  '並':'并','僅':'仅','無':'无','當':'当','經':'经','歷':'历','複':'复','雜':'杂','難':'难',
+  '題':'题','課':'课','單':'单','雙':'双','層':'层','綜':'综','評':'评','測':'测','證':'证',
+  '據':'据','觀':'观','學':'学','習':'习','畫':'画','樂':'乐','歡':'欢','慶':'庆','豐':'丰',
+  '獲':'获','滿':'满','載':'载','歸':'归','蔭':'荫','綱':'纲','顯':'显','躍':'跃','槓':'杠',
+  '桿':'杆','優':'优','錯':'错','誤':'误','溝':'沟','緩':'缓','說':'说','話':'话','傷':'伤',
+  '討':'讨','厭':'厌','堅':'坚','後':'后','語':'语','補':'补','諱':'讳','洩':'泄','幫':'帮',
+  '庫':'库','納':'纳','龍':'龙','馬':'马','雞':'鸡','豬':'猪','預':'预','覽':'览','費':'费',
+  '頁':'页','鏈':'链','網':'网','隱':'隐','條':'条','聲':'声','娛':'娱','參':'参','項':'项',
+  '換':'换','碼':'码','輸':'输','啟':'启','頭':'头','裡':'里','裏':'里','麼':'么','於':'于',
+  '將':'将','萬':'万','億':'亿','眾':'众','傳':'传','統':'统','謀':'谋','靈':'灵','華':'华',
+  '潤':'润','靜':'静','殼':'壳','佈':'布','圍':'围','範':'范','疇':'畴','邁':'迈','飛':'飞',
+  '騰':'腾','擁':'拥','團':'团','隊':'队','夥':'伙','協':'协','競':'竞','爭':'争','勝':'胜',
+  '決':'决','貫':'贯','徹':'彻','韌':'韧','彈':'弹','潛':'潜','綻':'绽','璀':'璀','璨':'璨',
+  '廣':'广','漢':'汉','烏':'乌','魯':'鲁','齊':'齐','灣':'湾','亞':'亚','韓':'韩',
+  '紐':'纽','倫':'伦','舊':'旧','雪':'雪','爾':'尔','奧':'奥','蘭':'兰',
+  '線':'线','蠟':'蜡','燭':'烛','漲':'涨','跌':'跌','驛':'驿','鸞':'鸾','蓋':'盖',
+  '搖':'摇','簽':'签','濕':'湿','錄':'录','帳':'账','買':'买','賣':'卖','幣':'币',
+  '擊':'击','簡':'简','圖':'图'
+};
+
+export function toSimplified(input: string): string {
+  return input.replace(/[\u4e00-\u9fff]/g, (ch) => T2S_MAP[ch] ?? ch);
+}
+
+/** Pick localized string seamlessly across 'en' | 'zh-TW' | 'zh-CN' */
+export function pickText(text: { en: string; 'zh-TW': string }, locale: Locale): string {
+  if (locale === 'en') return text.en;
+  if (locale === 'zh-CN') return toSimplified(text['zh-TW']);
+  return text['zh-TW'];
+}
+
+export function pickList(list: { en: string[]; 'zh-TW': string[] }, locale: Locale): string[] {
+  if (locale === 'en') return list.en;
+  if (locale === 'zh-CN') return list['zh-TW'].map(toSimplified);
+  return list['zh-TW'];
+}
 
 export function getInitialLocale(): Locale {
   if (typeof window === 'undefined') return DEFAULT_LOCALE;
   const params = new URLSearchParams(window.location.search);
   const langParam = params.get('lang');
-  if (langParam === 'zh-TW' || langParam === 'zh') return 'zh-TW';
+  if (langParam === 'zh-CN') return 'zh-CN';
+  if (langParam === 'zh-TW') return 'zh-TW';
   if (langParam === 'en') return 'en';
   const stored = window.localStorage.getItem('tianming_locale');
-  if (stored === 'zh-TW' || stored === 'en') return stored;
-  if (navigator.language && navigator.language.toLowerCase().startsWith('zh')) {
-    return 'zh-TW';
+  if (stored === 'zh-CN' || stored === 'zh-TW' || stored === 'en') return stored;
+  if (navigator.language) {
+    const low = navigator.language.toLowerCase();
+    if (low === 'zh-cn' || low === 'zh-sg' || low.includes('hans')) return 'zh-CN';
+    if (low.startsWith('zh')) return 'zh-TW';
   }
   return 'en';
 }
@@ -22,7 +81,7 @@ export function saveLocale(locale: Locale): void {
   }
 }
 
-export const UI_TEXT = {
+const BASE_UI_TEXT = {
   en: {
     brand: 'TianMing',
     brandSub: 'Eastern Destiny Observatory',
@@ -33,7 +92,7 @@ export const UI_TEXT = {
     heroTitle1: 'Decode Your',
     heroTitle2: 'Eastern Blueprint',
     heroDesc:
-      'Instant Four Pillars of Destiny (BaZi), Zi Wei Dou Shu 12-Palace star map, and your 80-year Life Fortune Curve — computed locally in milliseconds with classical precision.',
+      'Instant Four Pillars of Destiny (BaZi), Zi Wei Dou Shu 12-Palace star map, and your 80-year Life Fortune K-Line — computed locally in milliseconds with classical precision.',
     formTitle: 'Cast Your Birth Chart',
     formSubtitle: 'Private by design. Your birth date never leaves your device.',
     calendarSolar: 'Solar (Gregorian)',
@@ -58,7 +117,7 @@ export const UI_TEXT = {
     trust3Desc: 'Export a crisp 9:16 Elemental Blueprint card or print your complete Life Destiny Dossier.',
     tabOverview: 'Overview & Card',
     tabBazi: 'BaZi Four Pillars',
-    tabCurve: 'Life Fortune Curve',
+    tabCurve: 'Life Fortune K-Line',
     tabZiwei: 'Zi Wei 12 Palaces',
     tabReport: 'Deep Report',
     dayMasterLabel: 'Your Day Master',
@@ -84,14 +143,14 @@ export const UI_TEXT = {
     tenGod: 'Ten God',
     nayin: 'Na Yin',
     luckPillarsTitle: '10-Year Major Luck Pillars (Da Yun)',
-    curveTitle: '80-Year Life Fortune Curve',
+    curveTitle: '80-Year Life Fortune K-Line',
     curveSubtitle:
-      'Deterministic elemental affinity index across your 8 major 10-year cycles. Click any decade to inspect its strategic theme.',
+      'Switch between 10-year macro cycles and year-by-year 80-year K-Line candlesticks. Click any point to inspect.',
     peakDecade: 'Peak Momentum Decade',
     currentCycle: 'Selected Cycle',
     scoreLabel: 'Harmony Index',
     ziweiTitle: 'Zi Wei Dou Shu — 12 Palaces',
-    ziweiSubtitle: 'Click any palace to illuminate its classical San Fang Si Zheng (Triangle & Opposite) energy network.',
+    ziweiSubtitle: 'Click any palace to illuminate its classical San Fang Si Zheng network, or toggle 2026 Annual Transits.',
     ziweiSoul: 'Soul Star',
     ziweiBody: 'Body Star',
     ziweiFiveElem: 'Five Element Class',
@@ -99,13 +158,13 @@ export const UI_TEXT = {
     ziweiMinorStars: 'Auxiliary Stars',
     ziweiSelectedPalace: 'Selected Palace Insight',
     reportTitle: 'Complete Eastern Destiny Dossier',
-    reportSubtitle: 'Structured multi-layer synthesis of your BaZi Day Master, Useful Gods, 10-Year Cycles, and Zi Wei Life Palace.',
+    reportSubtitle: 'Structured multi-layer synthesis of your BaZi Day Master, Shen Sha stars, Seasonal Conditioning, and Zi Wei Life Palace.',
     unlockBadge: 'Premium Dossier · One-Time Unlock',
     unlockBtn: 'Unlock Full Dossier & PDF Export',
     printPdfBtn: 'Export / Print PDF Dossier',
     unlockedBadge: 'Full Dossier Unlocked',
     haveCodeBtn: 'Have an unlock code?',
-    codePlaceholder: 'Enter code (e.g. TIANMING2026)',
+    codePlaceholder: 'Enter code (e.g. TIANMING-VIP2026)',
     applyCodeBtn: 'Unlock',
     codeInvalid: 'Invalid unlock code. Please check your Gumroad purchase receipt.',
     earlyAccessNote:
@@ -131,7 +190,7 @@ export const UI_TEXT = {
     heroTitle1: '解碼你的',
     heroTitle2: '東方人生藍圖',
     heroDesc:
-      '一次輸入，同步生成傳統四柱八字、紫微斗數十二宮命盤與 80 年人生運勢曲線——純前端確定性演算法，毫秒級精準出盤。',
+      '一次輸入，同步生成傳統四柱八字、神煞調候、紫微斗數十二宮與 80 年人生運勢 K 線——純前端確定性演算法，毫秒級精準出盤。',
     formTitle: '立即免費排盤',
     formSubtitle: '隱私零負擔：您的出生資料僅在本地瀏覽器運算，絕不儲存上傳。',
     calendarSolar: '國曆（公曆）',
@@ -149,14 +208,14 @@ export const UI_TEXT = {
     sample2: '創意開拓者 (1992)',
     sample3: '千禧策略家 (1998)',
     trust1Title: '八字 × 紫微雙引擎',
-    trust1Desc: '結合四柱五行喜忌與紫微斗數十二宮星曜，雙重視角交叉印證人生格局。',
+    trust1Desc: '結合四柱五行神煞與紫微斗數十二宮星曜，雙重視角交叉印證人生格局。',
     trust2Title: '100% 本地精準計算',
-    trust2Desc: '依據嚴格節氣交節與傳統安星法則，零延遲、免註冊、隱私完全可控。',
+    trust2Desc: '依據嚴格節氣交節、真太陽時校準與傳統安星法則，零延遲、免註冊。',
     trust3Title: '一鍵生成命盤分享卡',
-    trust3Desc: '支援匯出 9:16 精美五行原型圖卡，或列印完整個人命書 PDF 留存。',
+    trust3Desc: '支援匯出 9:16 精美五行原型圖卡，或列印完整典藏個人命書 PDF 留存。',
     tabOverview: '命盤總覽與分享卡',
-    tabBazi: '四柱八字排盤',
-    tabCurve: '人生運勢曲線',
+    tabBazi: '四柱八字與神煞',
+    tabCurve: '人生運勢 K 線',
     tabZiwei: '紫微十二宮盤',
     tabReport: '深度命書報告',
     dayMasterLabel: '您的日主（元神）',
@@ -182,13 +241,13 @@ export const UI_TEXT = {
     tenGod: '十神',
     nayin: '納音五行',
     luckPillarsTitle: '八步大運時間軸（每十年一運）',
-    curveTitle: '80 年人生運勢曲線（大運五行契合度）',
-    curveSubtitle: '根據原局身強弱與喜用神模型，推演每十年大運的順遂度與發力週期。點擊任一階段查看詳解。',
+    curveTitle: '80 年人生運勢 K 線（大運與逐年流年）',
+    curveSubtitle: '自由切換「10 年大運宏觀曲線」與「80 年逐年紅綠 K 線蠟燭圖」，點擊任一階段查看詳解。',
     peakDecade: '黃金高峰大運',
     currentCycle: '已選大運階段',
     scoreLabel: '運勢能量指數',
     ziweiTitle: '紫微斗數十二宮命盤',
-    ziweiSubtitle: '點擊任意宮位，自動高亮古典「三方四正」能量聯動宮位與星曜解析。',
+    ziweiSubtitle: '點擊任意宮位高亮古典「三方四正」，支援一鍵切換「本命盤 / 2026 流年盤」。',
     ziweiSoul: '命主',
     ziweiBody: '身主',
     ziweiFiveElem: '五行局',
@@ -196,13 +255,13 @@ export const UI_TEXT = {
     ziweiMinorStars: '輔星／雜曜',
     ziweiSelectedPalace: '選中宮位解析',
     reportTitle: '東方命理深度解讀報告',
-    reportSubtitle: '綜合八字日主強弱、喜用神、十年大運流轉與紫微命宮主星的結構化個人命書。',
+    reportSubtitle: '綜合八字日主強弱、經典神煞、四季調候用神與紫微命宮主星的結構化個人命書。',
     unlockBadge: '深度命書 · 一次性解鎖',
     unlockBtn: '解鎖完整命書並支援 PDF 匯出',
     printPdfBtn: '匯出 / 列印 PDF 命書',
     unlockedBadge: '已解鎖完整深度命書',
     haveCodeBtn: '已有解鎖兌換碼？',
-    codePlaceholder: '輸入兌換碼（如 TIANMING2026）',
+    codePlaceholder: '輸入兌換碼（如 TIANMING-VIP2026）',
     applyCodeBtn: '立即解鎖',
     codeInvalid: '兌換碼無效，請核對 Gumroad 購買收據中的解鎖碼。',
     earlyAccessNote:
@@ -218,3 +277,18 @@ export const UI_TEXT = {
     readGuide: '閱讀完整指南',
   },
 } as const;
+
+type UiKey = keyof typeof BASE_UI_TEXT.en;
+
+const ZH_CN_TEXT = Object.fromEntries(
+  (Object.keys(BASE_UI_TEXT['zh-TW']) as UiKey[]).map((k) => [
+    k,
+    toSimplified(BASE_UI_TEXT['zh-TW'][k]),
+  ])
+) as Record<UiKey, string>;
+
+export const UI_TEXT: Record<Locale, Record<UiKey, string>> = {
+  en: BASE_UI_TEXT.en,
+  'zh-TW': BASE_UI_TEXT['zh-TW'],
+  'zh-CN': ZH_CN_TEXT,
+};

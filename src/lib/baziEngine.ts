@@ -5,6 +5,7 @@ import {
   type FiveElement,
   type BilingualText,
 } from '@/data/dayMasters';
+import { getSolarOffsetMinutes } from '@/data/cities';
 
 export type FocusArea = 'career' | 'wealth' | 'love' | 'pivot';
 
@@ -18,6 +19,7 @@ export interface BirthInput {
   gender: 'male' | 'female';
   isLeapMonth?: boolean;
   focus?: FocusArea;
+  cityId?: string;
 }
 
 export interface PillarInfo {
@@ -52,6 +54,31 @@ export interface LuckCyclePoint {
   advice: BilingualText;
 }
 
+export interface YearlyCandle {
+  age: number;
+  year: number;
+  ganZhi: string;
+  open: number;
+  close: number;
+  high: number;
+  low: number;
+  isUp: boolean;
+  note: BilingualText;
+}
+
+export interface ShenShaItem {
+  key: string;
+  name: BilingualText;
+  pillarMatched: string;
+  desc: BilingualText;
+}
+
+export interface TiaoHouProfile {
+  season: BilingualText;
+  climate: BilingualText;
+  remedy: BilingualText;
+}
+
 export interface AnnualTransit {
   year: number;
   ganZhi: string;
@@ -78,6 +105,8 @@ export interface BaZiChartResult {
   birthYear: number;
   currentAge: number;
   focus: FocusArea;
+  cityId: string;
+  solarOffsetMinutes: number;
   solarDateStr: string;
   lunarDateStr: string;
   zodiac: BilingualText;
@@ -89,12 +118,18 @@ export interface BaZiChartResult {
   favorableElements: FiveElement[];
   unfavorableElements: FiveElement[];
   luckCycles: LuckCyclePoint[];
+  yearlyKLine: YearlyCandle[];
   peakCycle: LuckCyclePoint;
   annualTransits: AnnualTransit[];
   dimensions: DestinyDimensions;
+  shenSha: ShenShaItem[];
+  tiaoHou: TiaoHouProfile;
 }
 
-const STEM_META: Record<string, { element: FiveElement; polarity: 'Yang' | 'Yin'; pinyin: string }> = {
+const STEMS = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
+const BRANCHES = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+
+export const STEM_META: Record<string, { element: FiveElement; polarity: 'Yang' | 'Yin'; pinyin: string }> = {
   甲: { element: 'Wood', polarity: 'Yang', pinyin: 'Jiǎ' },
   乙: { element: 'Wood', polarity: 'Yin', pinyin: 'Yǐ' },
   丙: { element: 'Fire', polarity: 'Yang', pinyin: 'Bǐng' },
@@ -107,7 +142,7 @@ const STEM_META: Record<string, { element: FiveElement; polarity: 'Yang' | 'Yin'
   癸: { element: 'Water', polarity: 'Yin', pinyin: 'Guǐ' },
 };
 
-const BRANCH_META: Record<string, { element: FiveElement; pinyin: string; hidden: string[] }> = {
+export const BRANCH_META: Record<string, { element: FiveElement; pinyin: string; hidden: string[] }> = {
   子: { element: 'Water', pinyin: 'Zǐ', hidden: ['癸'] },
   丑: { element: 'Earth', pinyin: 'Chǒu', hidden: ['己', '癸', '辛'] },
   寅: { element: 'Wood', pinyin: 'Yín', hidden: ['甲', '丙', '戊'] },
@@ -122,13 +157,12 @@ const BRANCH_META: Record<string, { element: FiveElement; pinyin: string; hidden
   亥: { element: 'Water', pinyin: 'Hài', hidden: ['壬', '甲'] },
 };
 
-/** Classical Six Clashes (六沖) & Six Harmonies (六合) */
-const SIX_CLASH: Record<string, string> = {
+export const SIX_CLASH: Record<string, string> = {
   子: '午', 午: '子', 丑: '未', 未: '丑', 寅: '申', 申: '寅',
   卯: '酉', 酉: '卯', 辰: '戌', 戌: '辰', 巳: '亥', 亥: '巳',
 };
 
-const SIX_HARMONY: Record<string, string> = {
+export const SIX_HARMONY: Record<string, string> = {
   子: '丑', 丑: '子', 寅: '亥', 亥: '寅', 卯: '戌', 戌: '卯',
   辰: '酉', 酉: '辰', 巳: '申', 申: '巳', 午: '未', 未: '午',
 };
@@ -162,7 +196,7 @@ const ZODIAC_MAP: Record<string, BilingualText> = {
   猪: { en: 'Pig', 'zh-TW': '豬' },
 };
 
-const GENERATES: Record<FiveElement, FiveElement> = {
+export const GENERATES: Record<FiveElement, FiveElement> = {
   Wood: 'Fire',
   Fire: 'Earth',
   Earth: 'Metal',
@@ -170,7 +204,7 @@ const GENERATES: Record<FiveElement, FiveElement> = {
   Water: 'Wood',
 };
 
-const GENERATED_BY: Record<FiveElement, FiveElement> = {
+export const GENERATED_BY: Record<FiveElement, FiveElement> = {
   Wood: 'Water',
   Fire: 'Wood',
   Earth: 'Fire',
@@ -178,7 +212,7 @@ const GENERATED_BY: Record<FiveElement, FiveElement> = {
   Water: 'Metal',
 };
 
-const CONTROLS: Record<FiveElement, FiveElement> = {
+export const CONTROLS: Record<FiveElement, FiveElement> = {
   Wood: 'Earth',
   Earth: 'Water',
   Water: 'Fire',
@@ -186,7 +220,7 @@ const CONTROLS: Record<FiveElement, FiveElement> = {
   Metal: 'Wood',
 };
 
-const CONTROLLED_BY: Record<FiveElement, FiveElement> = {
+export const CONTROLLED_BY: Record<FiveElement, FiveElement> = {
   Earth: 'Wood',
   Water: 'Earth',
   Fire: 'Water',
@@ -199,6 +233,183 @@ const UPCOMING_YEARS = [
   { year: 2027, stem: '丁', branch: '未', animal: { en: 'Fire Goat', 'zh-TW': '丁未火羊年' } },
   { year: 2028, stem: '戊', branch: '申', animal: { en: 'Earth Monkey', 'zh-TW': '戊申土猴年' } },
 ];
+
+/** Classical Shen Sha calculation from Day Stem, Year Branch & Day Branch */
+function computeShenSha(pillars: PillarInfo[]): ShenShaItem[] {
+  const dayStem = pillars[2].stem;
+  const yearBranch = pillars[0].branch;
+  const dayBranch = pillars[2].branch;
+  const allBranches = pillars.map((p) => p.branch);
+  const found: ShenShaItem[] = [];
+
+  // 1. Tian Yi Nobleman (天乙貴人)
+  const nobleMap: Record<string, string[]> = {
+    甲: ['丑', '未'], 戊: ['丑', '未'], 庚: ['丑', '未'],
+    乙: ['子', '申'], 己: ['子', '申'],
+    丙: ['亥', '酉'], 丁: ['亥', '酉'],
+    壬: ['卯', '巳'], 癸: ['卯', '巳'],
+    辛: ['寅', '午'],
+  };
+  const nobleHit = (nobleMap[dayStem] ?? []).find((b) => allBranches.includes(b));
+  if (nobleHit) {
+    found.push({
+      key: 'tianyi',
+      name: { en: 'Tian Yi Nobleman', 'zh-TW': '天乙貴人' },
+      pillarMatched: nobleHit,
+      desc: {
+        en: 'Supreme benefactor star—attracts timely mentors, protection in crises, and high-trust allies.',
+        'zh-TW': '命理第一吉星，逢凶化吉、關鍵時刻常有高階貴人拉一把。',
+      },
+    });
+  }
+
+  // 2. Peach Blossom (桃花 / 咸池)
+  const peachMap: Record<string, string> = {
+    寅: '卯', 午: '卯', 戌: '卯',
+    申: '酉', 子: '酉', 辰: '酉',
+    巳: '午', 酉: '午', 丑: '午',
+    亥: '子', 卯: '子', 未: '子',
+  };
+  const peachTarget = peachMap[yearBranch] ?? peachMap[dayBranch];
+  if (peachTarget && allBranches.includes(peachTarget)) {
+    found.push({
+      key: 'taohua',
+      name: { en: 'Peach Blossom', 'zh-TW': '咸池桃花' },
+      pillarMatched: peachTarget,
+      desc: {
+        en: 'Natural magnetism, aesthetic flair, and strong interpersonal charm in branding and romance.',
+        'zh-TW': '自帶人緣與審美魅力，在公關、個人品牌、異性緣與社群影響力上極具優勢。',
+      },
+    });
+  }
+
+  // 3. Traveling Horse (驛馬)
+  const horseMap: Record<string, string> = {
+    寅: '申', 午: '申', 戌: '申',
+    申: '寅', 子: '寅', 辰: '寅',
+    巳: '亥', 酉: '亥', 丑: '亥',
+    亥: '巳', 卯: '巳', 未: '巳',
+  };
+  const horseTarget = horseMap[yearBranch] ?? horseMap[dayBranch];
+  if (horseTarget && allBranches.includes(horseTarget)) {
+    found.push({
+      key: 'yima',
+      name: { en: 'Traveling Horse', 'zh-TW': '驛馬星' },
+      pillarMatched: horseTarget,
+      desc: {
+        en: 'Prosperity through mobility, global trade, relocation, and cross-border expansion.',
+        'zh-TW': '動中生財之星，適合出海、跨國合作、遠行拓展與快速變動的賽道。',
+      },
+    });
+  }
+
+  // 4. Wen Chang Academic Star (文昌貴人)
+  const wenchangMap: Record<string, string> = {
+    甲: '巳', 乙: '午', 丙: '申', 丁: '酉', 戊: '申',
+    己: '酉', 庚: '亥', 辛: '子', 壬: '寅', 癸: '卯',
+  };
+  const wcTarget = wenchangMap[dayStem];
+  if (wcTarget && allBranches.includes(wcTarget)) {
+    found.push({
+      key: 'wenchang',
+      name: { en: 'Wen Chang Scholar', 'zh-TW': '文昌貴人' },
+      pillarMatched: wcTarget,
+      desc: {
+        en: 'Sharp intellect, articulate writing, fast exam/skill mastery, and creative eloquence.',
+        'zh-TW': '聰明好學、文筆與邏輯俱佳，利於專業深耕、寫作輸出、策劃與知識變現。',
+      },
+    });
+  }
+
+  // 5. Canopy / Mystic Star (華蓋)
+  const huagaiMap: Record<string, string> = {
+    寅: '戌', 午: '戌', 戌: '戌',
+    申: '辰', 子: '辰', 辰: '辰',
+    巳: '丑', 酉: '丑', 丑: '丑',
+    亥: '未', 卯: '未', 未: '未',
+  };
+  const hgTarget = huagaiMap[yearBranch];
+  if (hgTarget && allBranches.includes(hgTarget)) {
+    found.push({
+      key: 'huagai',
+      name: { en: 'Artistic Canopy', 'zh-TW': '華蓋星' },
+      pillarMatched: hgTarget,
+      desc: {
+        en: 'Independent thinker drawn to philosophy, design, niche craft, and deep spiritual insight.',
+        'zh-TW': '獨立思考與藝術哲學天賦強，不隨波逐流，極適合高門檻創意與深層研究。',
+      },
+    });
+  }
+
+  // Ensure at least one classical star note if chart has a rare pure structure
+  if (found.length === 0) {
+    found.push({
+      key: 'pure',
+      name: { en: 'Pure Structural Chart', 'zh-TW': '清純格局' },
+      pillarMatched: dayBranch,
+      desc: {
+        en: 'Uncluttered natal structure—your destiny is driven directly by core Five Elements and 10-year Luck Cycles.',
+        'zh-TW': '原局氣勢純粹無雜煞干擾，人生起伏主要由核心五行平衡與十年大運主導，格局清晰。',
+      },
+    });
+  }
+
+  return found;
+}
+
+/** Seasonal Tiao Hou (四季調候用神) based on Month Branch */
+function computeTiaoHou(monthBranch: string): TiaoHouProfile {
+  if (['亥', '子', '丑'].includes(monthBranch)) {
+    return {
+      season: { en: 'Winter Birth (Cold Climate)', 'zh-TW': '冬月生人（氣場偏寒）' },
+      climate: {
+        en: 'Born in deep winter when Water dominates and vitality sleeps beneath frost.',
+        'zh-TW': '生於冬季水旺天寒之令，原局需溫暖之氣來解凍生發。',
+      },
+      remedy: {
+        en: 'Classical Tiao Hou prioritizes Fire (Bing/Ding warmth—visibility, passion, sunlight, warm colors) to thaw momentum and unlock recognition.',
+        'zh-TW': '調候首喜「火」暖局（如多曬太陽、接觸熱情正向圈子、主動曝光發聲與運用暖色系），火氣一到格局立開。',
+      },
+    };
+  }
+  if (['巳', '午', '未'].includes(monthBranch)) {
+    return {
+      season: { en: 'Summer Birth (Fiery Climate)', 'zh-TW': '夏月生人（氣場偏燥熱）' },
+      climate: {
+        en: 'Born under peak summer heat when Fire runs high and energy can burn too fast.',
+        'zh-TW': '生於夏季火炎土燥之令，行動力充沛但易急躁透支。',
+      },
+      remedy: {
+        en: 'Classical Tiao Hou prioritizes Water (Ren/Gui coolness—calm strategy, hydration, deep reflection, coastal/blue palettes) to turn raw drive into enduring wealth.',
+        'zh-TW': '調候首喜「水」潤局（如保持冷靜複盤、親近水邊或冷色系環境、建立系統化節奏），水火既濟方成大器。',
+      },
+    };
+  }
+  if (['申', '酉', '戌'].includes(monthBranch)) {
+    return {
+      season: { en: 'Autumn Birth (Crisp Metal Climate)', 'zh-TW': '秋月生人（金氣肅殺）' },
+      climate: {
+        en: 'Born in harvest autumn when Metal brings discipline, structure, and analytical sharpness.',
+        'zh-TW': '生於秋季金旺收斂之令，邏輯清晰、重視效率與規則。',
+      },
+      remedy: {
+        en: 'Classical Tiao Hou balances crisp Metal with gentle Water (flow) or warm Fire (expression), preventing excessive rigidity.',
+        'zh-TW': '調候宜配溫潤之「水」或「火」調和，避免過於緊繃苛求，以柔克剛更能放大領導魅力。',
+      },
+    };
+  }
+  return {
+    season: { en: 'Spring Birth (Rising Wood Climate)', 'zh-TW': '春月生人（木氣生發）' },
+    climate: {
+      en: 'Born in vibrant spring when Wood surges with growth, ambition, and fresh beginnings.',
+      'zh-TW': '生於春季木旺生發之令，充滿創意、成長渴望與開拓精神。',
+    },
+    remedy: {
+      en: 'Classical Tiao Hou balances rising Wood with clear sunlight (Fire) and structured pruning (Metal) so ideas mature into tangible results.',
+      'zh-TW': '調候宜得「火」通明、「金」修剪，將充沛的創意與理想落實為可執行的商業成果。',
+    },
+  };
+}
 
 function describeDecade(
   stemEl: FiveElement,
@@ -347,9 +558,66 @@ function buildAnnualTransits(
   });
 }
 
+/** Generate 80 year-by-year OHLC K-Line candlesticks from Age 1 to 80 */
+function buildYearlyKLine(
+  birthYear: number,
+  luckCycles: LuckCyclePoint[],
+  dayBranch: string,
+  favorable: FiveElement[],
+  unfavorable: FiveElement[]
+): YearlyCandle[] {
+  const candles: YearlyCandle[] = [];
+  let prevClose = luckCycles[0]?.score ?? 58;
+
+  for (let age = 1; age <= 80; age++) {
+    const year = birthYear + age - 1;
+    const stem = STEMS[(year - 4) % 10 < 0 ? ((year - 4) % 10) + 10 : (year - 4) % 10];
+    const branch = BRANCHES[(year - 4) % 12 < 0 ? ((year - 4) % 12) + 12 : (year - 4) % 12];
+    const sEl = STEM_META[stem].element;
+    const bEl = BRANCH_META[branch].element;
+
+    const decade =
+      luckCycles.find((c) => age >= c.startAge && age <= c.endAge) ??
+      luckCycles[luckCycles.length - 1];
+    const base = decade ? decade.score : 58;
+
+    let delta = 0;
+    if (favorable.includes(sEl)) delta += 7;
+    else if (unfavorable.includes(sEl)) delta -= 6;
+    if (favorable.includes(bEl)) delta += 9;
+    else if (unfavorable.includes(bEl)) delta -= 8;
+    if (SIX_HARMONY[branch] === dayBranch) delta += 5;
+    if (SIX_CLASH[branch] === dayBranch) delta -= 6;
+
+    const target = Math.max(24, Math.min(96, Math.round(base * 0.68 + (58 + delta) * 0.32 + delta * 0.35)));
+    const open = prevClose;
+    const close = target;
+    const spread = Math.max(3, Math.abs(delta) * 0.45);
+    const high = Math.min(98, Math.round(Math.max(open, close) + spread));
+    const low = Math.max(20, Math.round(Math.min(open, close) - spread));
+    const isUp = close >= open;
+
+    const note: BilingualText =
+      SIX_HARMONY[branch] === dayBranch
+        ? { en: 'Harmony Year · Smooth tailwinds & allies', 'zh-TW': '流年六合・順遂貴人年' }
+        : SIX_CLASH[branch] === dayBranch
+          ? { en: 'Clash Year · Pivot & structural shift', 'zh-TW': '流年沖動・變動破局年' }
+          : isUp
+            ? { en: 'Bullish Momentum · Rising alignment', 'zh-TW': '運勢走揚・蓄能放大年' }
+            : { en: 'Consolidation · Calibrate & conserve', 'zh-TW': '回檔整理・穩健沉澱年' };
+
+    candles.push({ age, year, ganZhi: `${stem}${branch}`, open, close, high, low, isUp, note });
+    prevClose = close;
+  }
+  return candles;
+}
+
 export function calculateBaZi(input: BirthInput): BaZiChartResult {
   const focus: FocusArea = input.focus ?? 'career';
-  const solar =
+  const cityId = input.cityId ?? 'none';
+  const solarOffsetMinutes = getSolarOffsetMinutes(cityId);
+
+  const baseSolar =
     input.calendar === 'solar'
       ? Solar.fromYmdHms(input.year, input.month, input.day, input.hour, input.minute, 0)
       : Lunar.fromYmdHms(
@@ -360,6 +628,24 @@ export function calculateBaZi(input: BirthInput): BaZiChartResult {
           input.minute,
           0
         ).getSolar();
+
+  // Apply True Solar Time minute offset cleanly via JS Date
+  const baseDate = new Date(
+    baseSolar.getYear(),
+    baseSolar.getMonth() - 1,
+    baseSolar.getDay(),
+    baseSolar.getHour(),
+    baseSolar.getMinute() + solarOffsetMinutes,
+    0
+  );
+  const solar = Solar.fromYmdHms(
+    baseDate.getFullYear(),
+    baseDate.getMonth() + 1,
+    baseDate.getDate(),
+    baseDate.getHours(),
+    baseDate.getMinutes(),
+    0
+  );
 
   const lunar = solar.getLunar();
   const ec = lunar.getEightChar();
@@ -541,27 +827,53 @@ export function calculateBaZi(input: BirthInput): BaZiChartResult {
     focus
   );
 
-  // Deterministic 4D Destiny Profile scores (64 - 95)
-  const balanceSpread = Math.max(...Object.values(elementsPercent)) - Math.min(...Object.values(elementsPercent));
+  const yearlyKLine = buildYearlyKLine(
+    birthYear,
+    luckCycles,
+    pillars[2].branch,
+    favorableElements,
+    unfavorableElements
+  );
+
+  const balanceSpread =
+    Math.max(...Object.values(elementsPercent)) - Math.min(...Object.values(elementsPercent));
   const dimensions: DestinyDimensions = {
-    career: Math.min(95, Math.max(66, Math.round(70 + elementsPercent[officerEl] * 0.55 + (peakCycle.score - 55) * 0.3))),
-    wealth: Math.min(95, Math.max(64, Math.round(68 + elementsPercent[wealthEl] * 0.65 + elementsPercent[outputEl] * 0.35))),
-    love: Math.min(94, Math.max(65, Math.round(86 - balanceSpread * 0.32 + (SIX_HARMONY[pillars[2].branch] === pillars[1].branch ? 7 : 0)))),
-    mentors: Math.min(95, Math.max(66, Math.round(72 + elementsPercent[resourceEl] * 0.55 + (strength === 'balanced' ? 8 : 2)))),
+    career: Math.min(
+      95,
+      Math.max(66, Math.round(70 + elementsPercent[officerEl] * 0.55 + (peakCycle.score - 55) * 0.3))
+    ),
+    wealth: Math.min(
+      95,
+      Math.max(64, Math.round(68 + elementsPercent[wealthEl] * 0.65 + elementsPercent[outputEl] * 0.35))
+    ),
+    love: Math.min(
+      94,
+      Math.max(
+        65,
+        Math.round(86 - balanceSpread * 0.32 + (SIX_HARMONY[pillars[2].branch] === pillars[1].branch ? 7 : 0))
+      )
+    ),
+    mentors: Math.min(
+      95,
+      Math.max(66, Math.round(72 + elementsPercent[resourceEl] * 0.55 + (strength === 'balanced' ? 8 : 2)))
+    ),
   };
 
+  const shenSha = computeShenSha(pillars);
+  const tiaoHou = computeTiaoHou(pillars[1].branch);
   const zodiacRaw = lunar.getYearShengXiao();
 
   return {
     birthYear,
     currentAge,
     focus,
+    cityId,
+    solarOffsetMinutes,
     solarDateStr: `${birthYear}-${String(solar.getMonth()).padStart(2, '0')}-${String(
       solar.getDay()
-    ).padStart(2, '0')} ${String(input.hour).padStart(2, '0')}:${String(input.minute).padStart(
-      2,
-      '0'
-    )}`,
+    ).padStart(2, '0')} ${String(solar.getHour()).padStart(2, '0')}:${String(
+      solar.getMinute()
+    ).padStart(2, '0')}`,
     lunarDateStr: `${lunar.getYearInGanZhi()}年 ${lunar.getMonthInChinese()}月${lunar.getDayInChinese()}`,
     zodiac: ZODIAC_MAP[zodiacRaw] ?? { en: zodiacRaw, 'zh-TW': zodiacRaw },
     pillars,
@@ -572,8 +884,11 @@ export function calculateBaZi(input: BirthInput): BaZiChartResult {
     favorableElements,
     unfavorableElements,
     luckCycles,
+    yearlyKLine,
     peakCycle,
     annualTransits,
     dimensions,
+    shenSha,
+    tiaoHou,
   };
 }

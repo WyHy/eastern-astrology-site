@@ -2,7 +2,8 @@ import React, { useEffect, useRef } from 'react';
 import type { BaZiChartResult } from '@/lib/baziEngine';
 import type { ZiWeiChartResult } from '@/lib/ziweiEngine';
 import { ELEMENT_META, type FiveElement } from '@/data/dayMasters';
-import { UI_TEXT, type Locale } from '@/lib/i18n';
+import { pickText, toSimplified, UI_TEXT, type Locale } from '@/lib/i18n';
+import { trackEvent } from '@/lib/analytics';
 import { Download } from 'lucide-react';
 
 interface Props {
@@ -80,19 +81,21 @@ export const ShareCardCanvas: React.FC<Props> = ({ bazi, ziwei, locale }) => {
     ctx.fillStyle = '#D8B36A';
     ctx.font = '600 22px "Plus Jakarta Sans", sans-serif';
     ctx.fillText(
-      locale === 'en' ? bazi.dayMaster.name.en.toUpperCase() : bazi.dayMaster.name['zh-TW'],
+      locale === 'en'
+        ? bazi.dayMaster.name.en.toUpperCase()
+        : pickText(bazi.dayMaster.name, locale),
       W / 2,
       415
     );
 
     ctx.fillStyle = '#F3EDE2';
     ctx.font = '700 46px "Cormorant Garamond", "Noto Serif TC", Georgia, serif';
-    ctx.fillText(bazi.dayMaster.archetype[locale], W / 2, 475);
+    ctx.fillText(pickText(bazi.dayMaster.archetype, locale), W / 2, 475);
 
     // Tagline (wrapped)
     ctx.fillStyle = '#9A958B';
     ctx.font = '400 21px "Plus Jakarta Sans", "Noto Sans TC", sans-serif';
-    const tagline = bazi.dayMaster.tagline[locale];
+    const tagline = pickText(bazi.dayMaster.tagline, locale);
     const words = locale === 'en' ? tagline.split(' ') : tagline.split('');
     let line = '';
     let y = 528;
@@ -117,7 +120,7 @@ export const ShareCardCanvas: React.FC<Props> = ({ bazi, ziwei, locale }) => {
     ctx.strokeRect(68, stripY, W - 136, 175);
 
     const colW = (W - 136) / 4;
-    const labels = locale === 'en' ? ['YEAR', 'MONTH', 'DAY', 'HOUR'] : ['年柱', '月柱', '日柱', '時柱'];
+    const labels = locale === 'en' ? ['YEAR', 'MONTH', 'DAY', 'HOUR'] : locale === 'zh-CN' ? ['年柱', '月柱', '日柱', '时柱'] : ['年柱', '月柱', '日柱', '時柱'];
     bazi.pillars.forEach((p, idx) => {
       const cx = 68 + colW * idx + colW / 2;
       ctx.fillStyle = '#9A958B';
@@ -186,7 +189,7 @@ export const ShareCardCanvas: React.FC<Props> = ({ bazi, ziwei, locale }) => {
     ctx.fillText(
       locale === 'en'
         ? `ZI WEI LIFE PALACE: ${lifeStarLabel.toUpperCase()}`
-        : `紫微命宮主星：${lifeStarLabel}`,
+        : toSimplified(`紫微命宮主星：${lifeStarLabel}`).replace('宫', locale === 'zh-TW' ? '宮' : '宫'),
       W / 2,
       1130
     );
@@ -209,10 +212,11 @@ export const ShareCardCanvas: React.FC<Props> = ({ bazi, ziwei, locale }) => {
   const handleDownload = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    trackEvent('share_card_downloaded', { type: 'single' });
     const url = canvas.toDataURL('image/png');
     const a = document.createElement('a');
     a.href = url;
-    a.download = `tianming-${bazi.dayMaster.slug}-blueprint.png`;
+    a.download = `bazimap-${bazi.dayMaster.slug}-blueprint.png`;
     a.click();
   };
 

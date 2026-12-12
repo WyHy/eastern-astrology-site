@@ -1,5 +1,6 @@
 ---
 import '@/styles/global.css';
+import { ANALYTICS_CONFIG } from '@/config/analytics';
 
 interface Props {
   title: string;
@@ -30,11 +31,11 @@ const canonicalUrl = `${siteUrl}${canonicalPath}`;
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
 
-    <!-- Editorial Typography -->
+    <!-- Editorial Typography (EN + TC + SC) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+SC:wght@600;700&family=Noto+Serif+TC:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
 
@@ -44,14 +45,43 @@ const canonicalUrl = `${siteUrl}${canonicalPath}`;
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23080A0F'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23D8B36A' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23D8B36A'/%3E%3Cpath d='M32 6v10M32 48v10M6 32h10M48 32h10' stroke='%23D8B36A' stroke-width='2'/%3E%3C/svg%3E"
     />
 
+    {ANALYTICS_CONFIG.cloudflareBeaconToken && (
+      <script
+        defer
+        src="https://static.cloudflareinsights.com/beacon.min.js"
+        data-cf-beacon={JSON.stringify({ token: ANALYTICS_CONFIG.cloudflareBeaconToken })}
+      />
+    )}
+
+    {ANALYTICS_CONFIG.ga4MeasurementId && (
+      <>
+        <script
+          async
+          src={`https://www.googletagmanager.com/gtag/js?id=${ANALYTICS_CONFIG.ga4MeasurementId}`}
+        />
+        <script
+          is:inline
+          define:vars={{ gaId: ANALYTICS_CONFIG.ga4MeasurementId }}
+        >
+          window.dataLayer = window.dataLayer || [];
+          function gtag() {
+            window.dataLayer.push(arguments);
+          }
+          window.gtag = gtag;
+          gtag('js', new Date());
+          gtag('config', gaId, { anonymize_ip: true });
+        </script>
+      </>
+    )}
+
     <script
       type="application/ld+json"
       set:html={JSON.stringify({
         '@context': 'https://schema.org',
         '@type': 'WebApplication',
-        name: 'TianMing — Eastern Astrology Observatory',
+        name: 'BaziMap · TianMing Eastern Astrology Observatory',
         description:
-          'Free deterministic BaZi (Four Pillars of Destiny), Zi Wei Dou Shu 12-Palace star chart, and 80-Year Life Fortune Curve calculator.',
+          'Free deterministic BaZi (Four Pillars of Destiny), Zi Wei Dou Shu 12-Palace star chart, 80-Year Life Fortune K-Line, Compatibility & Daily I-Ching Oracle.',
         applicationCategory: 'LifestyleApplication',
         operatingSystem: 'Web',
         offers: {
@@ -82,30 +112,59 @@ const canonicalUrl = `${siteUrl}${canonicalPath}`;
           </div>
           <div class="leading-tight">
             <div class="font-serif text-xl font-semibold tracking-wide text-ivory">
-              TianMing <span class="text-gold/80 font-normal text-base">天命</span>
+              BaziMap <span class="text-gold/80 font-normal text-base">天命</span>
             </div>
-            <div class="text-[11px] uppercase tracking-[0.18em] text-ash">
-              BaZi · Zi Wei Dou Shu
+            <div class="text-[10px] uppercase tracking-[0.18em] text-ash">
+              BaZi · Zi Wei · K-Line
             </div>
           </div>
         </a>
 
-        <nav class="hidden items-center gap-7 text-sm text-ivory/80 md:flex">
+        <nav class="hidden items-center gap-6 text-sm text-ivory/80 lg:flex">
           <a href="/#calculator" class="transition hover:text-gold">Calculator / 排盤</a>
+          <a href="/compatibility" class="transition hover:text-gold">Compatibility / 雙人合盤</a>
+          <a href="/daily" class="transition hover:text-gold">Daily Oracle / 每日一卦</a>
           <a href="/day-master" class="transition hover:text-gold">10 Day Masters / 日主百科</a>
-          <a href="/about" class="transition hover:text-gold">Methodology / 原理</a>
+          <a href="/about" class="transition hover:text-gold">Methodology</a>
         </nav>
 
-        <div class="flex items-center gap-2">
+        <!-- Trilingual Switcher (EN / 繁 / 简) -->
+        <div
+          id="global-lang-group"
+          class="inline-flex items-center rounded-full border border-gold/25 bg-ink-elevated/90 p-0.5 text-[11px] font-medium"
+          role="group"
+          aria-label="Language Switcher"
+        >
           <button
-            id="global-lang-toggle"
             type="button"
-            class="rounded-full border border-gold/30 bg-ink-elevated/80 px-3.5 py-1.5 text-xs font-medium tracking-wide text-gold transition hover:border-gold hover:bg-gold/10 cursor-pointer"
-            aria-label="Switch Language"
+            data-lang="en"
+            class="lang-btn btn-tactile rounded-full px-2.5 py-1 text-ash transition hover:text-ivory cursor-pointer"
           >
-            EN / 繁中
+            EN
+          </button>
+          <button
+            type="button"
+            data-lang="zh-TW"
+            class="lang-btn btn-tactile rounded-full px-2.5 py-1 text-ash transition hover:text-ivory cursor-pointer"
+          >
+            繁中
+          </button>
+          <button
+            type="button"
+            data-lang="zh-CN"
+            class="lang-btn btn-tactile rounded-full px-2.5 py-1 text-ash transition hover:text-ivory cursor-pointer"
+          >
+            简中
           </button>
         </div>
+      </div>
+
+      <!-- Mobile Quick Links Bar -->
+      <div class="flex items-center gap-4 overflow-x-auto border-t border-gold/10 px-4 py-2 text-xs text-ivory/80 lg:hidden">
+        <a href="/#calculator" class="shrink-0 hover:text-gold">排盤</a>
+        <a href="/compatibility" class="shrink-0 hover:text-gold">雙人合盤</a>
+        <a href="/daily" class="shrink-0 hover:text-gold">每日一卦</a>
+        <a href="/day-master" class="shrink-0 hover:text-gold">日主百科</a>
       </div>
     </header>
 
@@ -119,23 +178,25 @@ const canonicalUrl = `${siteUrl}${canonicalPath}`;
         <div class="grid gap-8 md:grid-cols-3">
           <div>
             <div class="font-serif text-xl font-semibold text-ivory">
-              TianMing <span class="text-gold/80 text-base font-normal">天命觀象</span>
+              BaziMap <span class="text-gold/80 text-base font-normal">天命觀象</span>
             </div>
             <p class="mt-2 text-xs leading-relaxed text-ash max-w-sm">
-              Deterministic Eastern Astrology computed 100% inside your browser using classical solar terms, Four Pillars (BaZi), and Zi Wei Dou Shu star positioning.
+              Deterministic Eastern Astrology computed 100% inside your browser using classical solar terms, True Solar Time calibration, Four Pillars (BaZi), and Zi Wei Dou Shu star positioning.
             </p>
           </div>
           <div>
             <div class="text-xs font-semibold uppercase tracking-[0.16em] text-gold">Explore</div>
             <ul class="mt-3 space-y-2 text-sm text-ash">
               <li><a href="/#calculator" class="hover:text-ivory transition">Free BaZi &amp; Zi Wei Calculator</a></li>
+              <li><a href="/compatibility" class="hover:text-ivory transition">Dual BaZi Compatibility (雙人合盤)</a></li>
+              <li><a href="/daily" class="hover:text-ivory transition">Daily Almanac &amp; I-Ching Oracle</a></li>
               <li><a href="/day-master" class="hover:text-ivory transition">10 Day Masters Encyclopedia</a></li>
-              <li><a href="/about" class="hover:text-ivory transition">Classical Calculation Methodology</a></li>
             </ul>
           </div>
           <div>
             <div class="text-xs font-semibold uppercase tracking-[0.16em] text-gold">Trust &amp; Legal</div>
             <ul class="mt-3 space-y-2 text-sm text-ash">
+              <li><a href="/about" class="hover:text-ivory transition">Classical Methodology</a></li>
               <li><a href="/privacy" class="hover:text-ivory transition">Privacy Policy (Zero-Upload)</a></li>
               <li><a href="/terms" class="hover:text-ivory transition">Terms &amp; Disclaimer</a></li>
             </ul>
@@ -143,7 +204,7 @@ const canonicalUrl = `${siteUrl}${canonicalPath}`;
         </div>
         <div class="gold-hairline my-8"></div>
         <div class="flex flex-col justify-between gap-3 text-xs text-ash/80 sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} TianMing Eastern Destiny Observatory. All calculations run locally.</p>
+          <p>© {new Date().getFullYear()} BaziMap · TianMing Observatory. All calculations run locally.</p>
           <p>For cultural exploration, entertainment &amp; self-reflection purposes only.</p>
         </div>
       </div>
@@ -151,26 +212,38 @@ const canonicalUrl = `${siteUrl}${canonicalPath}`;
 
     <script is:inline>
       (function () {
-        const btn = document.getElementById('global-lang-toggle');
-        if (!btn) return;
+        const buttons = document.querySelectorAll('#global-lang-group .lang-btn');
+        if (!buttons.length) return;
         function readLocale() {
           const saved = localStorage.getItem('tianming_locale');
-          if (saved === 'zh-TW' || saved === 'en') return saved;
-          return navigator.language && navigator.language.toLowerCase().startsWith('zh') ? 'zh-TW' : 'en';
+          if (saved === 'en' || saved === 'zh-TW' || saved === 'zh-CN') return saved;
+          const nav = (navigator.language || '').toLowerCase();
+          if (nav === 'zh-cn' || nav === 'zh-sg' || nav.includes('hans')) return 'zh-CN';
+          if (nav.startsWith('zh')) return 'zh-TW';
+          return 'en';
         }
         function paint(loc) {
-          btn.textContent = loc === 'en' ? '切換繁中' : 'English';
+          buttons.forEach(function (b) {
+            const active = b.getAttribute('data-lang') === loc;
+            b.style.backgroundColor = active ? '#D8B36A' : 'transparent';
+            b.style.color = active ? '#080A0F' : '#9A958B';
+            b.style.fontWeight = active ? '700' : '500';
+          });
         }
         let current = readLocale();
         paint(current);
-        btn.addEventListener('click', function () {
-          current = current === 'en' ? 'zh-TW' : 'en';
-          localStorage.setItem('tianming_locale', current);
-          paint(current);
-          window.dispatchEvent(new CustomEvent('tianming:locale-change', { detail: current }));
+        buttons.forEach(function (b) {
+          b.addEventListener('click', function () {
+            const next = b.getAttribute('data-lang');
+            if (!next || next === current) return;
+            current = next;
+            localStorage.setItem('tianming_locale', current);
+            paint(current);
+            window.dispatchEvent(new CustomEvent('tianming:locale-change', { detail: current }));
+          });
         });
         window.addEventListener('tianming:locale-change', function (e) {
-          if (e.detail === 'en' || e.detail === 'zh-TW') {
+          if (e.detail === 'en' || e.detail === 'zh-TW' || e.detail === 'zh-CN') {
             current = e.detail;
             paint(current);
           }

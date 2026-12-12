@@ -48,7 +48,7 @@ export const CastingRitualOverlay: React.FC<Props> = ({ visible, locale, onCompl
 
   if (!visible) return null;
 
-  const lines = STEPS[locale];
+  const lines = locale === 'en' ? STEPS.en : locale === 'zh-CN' ? STEPS['zh-TW'].map((s) => s.replace('準','准').replace('節','节').replace('氣','气').replace('與','与').replace('陽','阳').replace('標','标').replace('臟','脏').replace('權','权').replace('數','数').replace('飛','飞').replace('宮','宫').replace('運','运').replace('線','线').replace('沖','冲')) : STEPS['zh-TW'];
   const progressPct = Math.min(100, ((stepIndex + 1) / lines.length) * 100);
 
   return (
@@ -63,7 +63,7 @@ export const CastingRitualOverlay: React.FC<Props> = ({ visible, locale, onCompl
           onClick={onComplete}
           className="btn-tactile absolute right-4 top-4 rounded-full border border-gold/25 px-3 py-1 text-[11px] text-ash hover:border-gold hover:text-gold cursor-pointer"
         >
-          {locale === 'en' ? 'Skip' : '略過'}
+          {locale === 'en' ? 'Skip' : locale === 'zh-CN' ? '跳过' : '略過'}
         </button>
 
         {/* Dual Counter-Rotating Astrolabe */}
@@ -93,7 +93,7 @@ export const CastingRitualOverlay: React.FC<Props> = ({ visible, locale, onCompl
         </div>
 
         <h3 className="mt-5 font-serif text-2xl font-semibold text-ivory">
-          {locale === 'en' ? 'Casting Your Celestial Blueprint' : '正在為您推演專屬命盤'}
+          {locale === 'en' ? 'Casting Your Celestial Blueprint' : locale === 'zh-CN' ? '正在为您推演专属命盘' : '正在為您推演專屬命盤'}
         </h3>
 
         {/* Progress Bar */}

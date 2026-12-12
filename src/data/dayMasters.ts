@@ -502,5 +502,5 @@ export const DAY_MASTER_BY_SLUG: Record<string, DayMasterProfile> = Object.fromE
 );
 
 export function tText(text: BilingualText, locale: Locale): string {
-  return text[locale];
+  return locale === 'en' ? text.en : text['zh-TW'];
 }

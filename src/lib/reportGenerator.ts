@@ -48,6 +48,9 @@ export function generateDeepReport(
     bazi.annualTransits[0]
   );
 
+  const shenShaSummaryEn = bazi.shenSha.map((s) => s.name.en).join(', ');
+  const shenShaSummaryZh = bazi.shenSha.map((s) => s.name['zh-TW']).join('、');
+
   const strengthTextEn =
     bazi.strength === 'strong'
       ? 'Strong Self-Element — you possess abundant internal drive and thrive when channeling energy outward into creation, wealth, and structured challenges.'
@@ -82,25 +85,25 @@ export function generateDeepReport(
         ],
       },
       highlights: {
-        en: dm.strengths.en,
-        'zh-TW': dm.strengths['zh-TW'],
+        en: [...dm.strengths.en, `Classical Shen Sha Activated: ${shenShaSummaryEn}`],
+        'zh-TW': [...dm.strengths['zh-TW'], `原局吉星神煞：${shenShaSummaryZh}`],
       },
     },
     {
       id: 'focus-action',
       locked: true,
-      badge: { en: 'Chapter II · Bespoke Focus Chapter', 'zh-TW': '第二章・專屬焦點深度解讀' },
+      badge: { en: 'Chapter II · Bespoke Focus & Transits', 'zh-TW': '第二章・專屬焦點與流年戰略' },
       title: FOCUS_TITLE[bazi.focus],
       paragraphs: {
         en: [
           `Tailored specifically to your selected focus (${FOCUS_TITLE[bazi.focus].en}): your strongest leverage comes from activating ${favMeta1.en} and ${favMeta2.en} arenas (${favMeta1.industries.en}).`,
           `Across the 2026–2028 transit window, ${bestYear.year} (${bestYear.ganZhi} · ${bestYear.animal.en}) stands out as your highest-momentum year (Index ${bestYear.score}/100 — ${bestYear.relationTag.en}). ${bestYear.guidance.en}`,
-          `At your current age (${bazi.currentAge}), align your near-term bets toward your peak 10-year cycle (${peak.startYear}–${peak.endYear}, Ages ${peak.startAge}–${peak.endAge}, Pillar ${peak.ganZhi}).`,
+          `Your natal Shen Sha stars (${shenShaSummaryEn}) reinforce this trajectory: ${bazi.shenSha[0]?.desc.en ?? ''}`,
         ],
         'zh-TW': [
           `針對您本次特別選定的核心課題【${FOCUS_TITLE[bazi.focus]['zh-TW']}】：您的原局核心喜用神為「${favMeta1['zh-TW']}」與「${favMeta2['zh-TW']}」，最具槓桿效應的切入方向為：${favMeta1.industries['zh-TW']}。`,
           `綜觀 2026–2028 連續三年流年，${bestYear.year} 年（${bestYear.animal['zh-TW']}，能量指數 ${bestYear.score}/100，${bestYear.relationTag['zh-TW']}）是您的關鍵突破年。${bestYear.guidance['zh-TW']}`,
-          `結合您目前 ${bazi.currentAge} 歲的人生座標，建議將中期資源向黃金高峰十年（${peak.startYear}–${peak.endYear} 年，${peak.startAge}–${peak.endAge} 歲，${peak.ganZhi}大運）提前卡位。`,
+          `配合原局神煞（${shenShaSummaryZh}）加持：${bazi.shenSha[0]?.desc['zh-TW'] ?? ''}`,
         ],
       },
       highlights: {
@@ -175,31 +178,31 @@ export function generateDeepReport(
     {
       id: 'elemental-remedies',
       locked: true,
-      badge: { en: 'Chapter V · Deep Dossier', 'zh-TW': '第五章・深度命書' },
+      badge: { en: 'Chapter V · Seasonal Tiao Hou & Feng Shui', 'zh-TW': '第五章・四季調候與開運調頻' },
       title: {
-        en: 'Useful God Alignment & Everyday Feng Shui',
-        'zh-TW': '喜用神開運指南與日常調頻',
+        en: `Seasonal Conditioning (${bazi.tiaoHou.season.en}) & Useful Gods`,
+        'zh-TW': `四季調候（${bazi.tiaoHou.season['zh-TW']}）與喜用神開運`,
       },
       paragraphs: {
         en: [
-          `Your chart benefits most from activating ${favMeta1.en} (${favMeta1.colorsLucky.en}) and ${favMeta2.en} (${favMeta2.colorsLucky.en}). Incorporate these tones into your workspace, wardrobe accents, and visual environment during demanding years.`,
-          `Geographically and directionally, opportunities tend to flow more smoothly toward the ${favMeta1.directions.en} relative to your birthplace. ${dm.growthAdvice.en}`,
+          `${bazi.tiaoHou.climate.en} ${bazi.tiaoHou.remedy.en}`,
+          `Your chart benefits most from activating ${favMeta1.en} (${favMeta1.colorsLucky.en}) and ${favMeta2.en} (${favMeta2.colorsLucky.en}). Geographically, opportunities flow smoothly toward the ${favMeta1.directions.en}.`,
         ],
         'zh-TW': [
-          `日常調頻建議多引入「${favMeta1['zh-TW']}」（代表色：${favMeta1.colorsLucky['zh-TW']}）與「${favMeta2['zh-TW']}」（代表色：${favMeta2.colorsLucky['zh-TW']}）的視覺與環境元素，在壓力較大的流年能有效穩定心神與磁場。`,
-          `方位發展上，相對於出生地的「${favMeta1.directions['zh-TW']}」更容易遇到契合自身節奏的機會與貴人。${dm.growthAdvice['zh-TW']}`,
+          `${bazi.tiaoHou.climate['zh-TW']} ${bazi.tiaoHou.remedy['zh-TW']}`,
+          `日常調頻建議多引入「${favMeta1['zh-TW']}」（代表色：${favMeta1.colorsLucky['zh-TW']}）與「${favMeta2['zh-TW']}」（代表色：${favMeta2.colorsLucky['zh-TW']}），方位發展上以「${favMeta1.directions['zh-TW']}」最易遇貴人。`,
         ],
       },
       highlights: {
         en: [
+          `Seasonal Climate: ${bazi.tiaoHou.season.en}`,
           `Lucky Palette: ${favMeta1.colorsLucky.en}`,
           `Favorable Directions: ${favMeta1.directions.en}`,
-          `Priority Industries: ${favMeta1.industries.en}`,
         ],
         'zh-TW': [
+          `季節調候：${bazi.tiaoHou.season['zh-TW']}`,
           `開運色系：${favMeta1['zh-TW']}（${favMeta1.colorsLucky['zh-TW']}）`,
           `有利方位：${favMeta1.directions['zh-TW']}`,
-          `順勢產業：${favMeta1.industries['zh-TW']}`,
         ],
       },
     },

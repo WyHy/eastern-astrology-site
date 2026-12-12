@@ -17,11 +17,13 @@ export const MONETIZATION_CONFIG = {
   priceDisplay: {
     en: '$9.90',
     'zh-TW': 'US$9.90',
+    'zh-CN': 'US$9.90',
   },
 
   originalPriceDisplay: {
     en: '$24.00',
     'zh-TW': 'US$24.00',
+    'zh-CN': 'US$24.00',
   },
 
   /** Live Gumroad digital product checkout URL */

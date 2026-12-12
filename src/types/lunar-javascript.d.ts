@@ -46,9 +46,16 @@ declare module 'lunar-javascript' {
     getSolar(): Solar;
     getEightChar(): EightChar;
     getYearInGanZhi(): string;
+    getMonthInGanZhi(): string;
+    getDayInGanZhi(): string;
     getMonthInChinese(): string;
     getDayInChinese(): string;
     getYearShengXiao(): string;
+    getDayYi(): string[];
+    getDayJi(): string[];
+    getDayPositionCaiDesc(): string;
+    getDayPositionXiDesc(): string;
+    getDayNaYin(): string;
   }
 
   export class Solar {
@@ -60,9 +67,12 @@ declare module 'lunar-javascript' {
       minute?: number,
       second?: number
     ): Solar;
+    static fromDate(date: Date): Solar;
     getYear(): number;
     getMonth(): number;
     getDay(): number;
+    getHour(): number;
+    getMinute(): number;
     getLunar(): Lunar;
   }
 }

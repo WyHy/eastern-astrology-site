@@ -1,0 +1,12 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { DailyOracle } from '@/components/DailyOracle';
+---
+
+<BaseLayout
+  title="Daily Chinese Almanac & I-Ching Oracle (每日一卦) | BaziMap"
+  description="Check today’s classical Chinese Almanac (auspicious activities, wealth direction) and cast a free 6-line I-Ching hexagram for daily strategic clarity."
+  canonicalPath="/daily"
+>
+  <DailyOracle client:load />
+</BaseLayout>

@@ -18,13 +18,24 @@ import {
   Coins,
   Heart,
   Navigation,
+  MapPin,
 } from 'lucide-react';
 import { calculateBaZi, type BirthInput, type FocusArea } from '@/lib/baziEngine';
 import { calculateZiWei } from '@/lib/ziweiEngine';
 import { generateDeepReport } from '@/lib/reportGenerator';
 import { ELEMENT_META, type FiveElement } from '@/data/dayMasters';
+import { SOLAR_CITIES, getSolarOffsetMinutes } from '@/data/cities';
 import { MONETIZATION_CONFIG } from '@/config/monetization';
-import { getInitialLocale, saveLocale, UI_TEXT, type Locale } from '@/lib/i18n';
+import {
+  getInitialLocale,
+  pickList,
+  pickText,
+  saveLocale,
+  toSimplified,
+  UI_TEXT,
+  type Locale,
+} from '@/lib/i18n';
+import { trackEvent } from '@/lib/analytics';
 import { LifeCurveChart } from './LifeCurveChart';
 import { ZiWeiGrid } from './ZiWeiGrid';
 import { ShareCardCanvas } from './ShareCardCanvas';
@@ -38,15 +49,15 @@ type TabKey = 'overview' | 'bazi' | 'curve' | 'ziwei' | 'report';
 const SAMPLES: { key: 'sample1' | 'sample2' | 'sample3'; input: BirthInput }[] = [
   {
     key: 'sample1',
-    input: { calendar: 'solar', year: 1955, month: 2, day: 24, hour: 19, minute: 15, gender: 'male', focus: 'career' },
+    input: { calendar: 'solar', year: 1955, month: 2, day: 24, hour: 19, minute: 15, gender: 'male', focus: 'career', cityId: 'sanfrancisco' },
   },
   {
     key: 'sample2',
-    input: { calendar: 'solar', year: 1992, month: 8, day: 15, hour: 14, minute: 30, gender: 'female', focus: 'wealth' },
+    input: { calendar: 'solar', year: 1992, month: 8, day: 15, hour: 14, minute: 30, gender: 'female', focus: 'wealth', cityId: 'taipei' },
   },
   {
     key: 'sample3',
-    input: { calendar: 'solar', year: 1998, month: 11, day: 6, hour: 9, minute: 20, gender: 'male', focus: 'pivot' },
+    input: { calendar: 'solar', year: 1998, month: 11, day: 6, hour: 9, minute: 20, gender: 'male', focus: 'pivot', cityId: 'newyork' },
   },
 ];
 
@@ -65,8 +76,7 @@ function parseQueryInput(): BirthInput | null {
   const d = Number(p.get('d'));
   if (!y || !m || !d || y < 1900 || y > 2100) return null;
   const f = p.get('f');
-  const focus: FocusArea =
-    f === 'wealth' || f === 'love' || f === 'pivot' ? f : 'career';
+  const focus: FocusArea = f === 'wealth' || f === 'love' || f === 'pivot' ? f : 'career';
   return {
     calendar: p.get('cal') === 'lunar' ? 'lunar' : 'solar',
     year: y,
@@ -77,6 +87,7 @@ function parseQueryInput(): BirthInput | null {
     gender: p.get('g') === 'female' ? 'female' : 'male',
     isLeapMonth: p.get('leap') === '1',
     focus,
+    cityId: p.get('city') ?? 'none',
   };
 }
 
@@ -87,6 +98,7 @@ export const DestinyWorkspace: React.FC = () => {
   const [timeValue, setTimeValue] = useState('10:30');
   const [gender, setGender] = useState<'male' | 'female'>('male');
   const [focus, setFocus] = useState<FocusArea>('career');
+  const [cityId, setCityId] = useState<string>('none');
   const [isLeapMonth, setIsLeapMonth] = useState(false);
 
   const [activeInput, setActiveInput] = useState<BirthInput | null>({
@@ -98,6 +110,7 @@ export const DestinyWorkspace: React.FC = () => {
     minute: 30,
     gender: 'male',
     focus: 'career',
+    cityId: 'none',
   });
   const [pendingInput, setPendingInput] = useState<BirthInput | null>(null);
   const [isCasting, setIsCasting] = useState(false);
@@ -112,6 +125,8 @@ export const DestinyWorkspace: React.FC = () => {
   const [codeError, setCodeError] = useState(false);
   const [showCodeBox, setShowCodeBox] = useState(false);
 
+  const fmtZh = (s: string) => (locale === 'zh-CN' ? toSimplified(s) : s);
+
   useEffect(() => {
     setLocale(getInitialLocale());
     if (window.localStorage.getItem('tianming_report_unlocked') === '1') {
@@ -125,9 +140,10 @@ export const DestinyWorkspace: React.FC = () => {
 
     const handler = (e: Event) => {
       const detail = (e as CustomEvent).detail;
-      if (detail === 'en' || detail === 'zh-TW') {
+      if (detail === 'en' || detail === 'zh-TW' || detail === 'zh-CN') {
         setLocale(detail);
         saveLocale(detail);
+        trackEvent('locale_switched', { locale: detail });
       }
     };
     window.addEventListener('tianming:locale-change', handler);
@@ -160,11 +176,17 @@ export const DestinyWorkspace: React.FC = () => {
     );
     setGender(input.gender);
     setFocus(input.focus ?? 'career');
+    setCityId(input.cityId ?? 'none');
     setIsLeapMonth(Boolean(input.isLeapMonth));
     setActiveInput(input);
     setActiveTab('overview');
 
     if (pushUrl && typeof window !== 'undefined') {
+      trackEvent('chart_generated', {
+        calendar: input.calendar,
+        focus: input.focus ?? 'career',
+        hasCitySolarTime: Boolean(input.cityId && input.cityId !== 'none'),
+      });
       const qs = new URLSearchParams({
         cal: input.calendar,
         y: String(input.year),
@@ -174,6 +196,7 @@ export const DestinyWorkspace: React.FC = () => {
         min: String(input.minute),
         g: input.gender,
         f: input.focus ?? 'career',
+        ...(input.cityId && input.cityId !== 'none' ? { city: input.cityId } : {}),
         ...(input.isLeapMonth ? { leap: '1' } : {}),
       });
       window.history.replaceState({}, '', `${window.location.pathname}?${qs.toString()}#dashboard`);
@@ -201,7 +224,7 @@ export const DestinyWorkspace: React.FC = () => {
     const parts = dateValue.split('-').map(Number);
     const timeParts = timeValue.split(':').map(Number);
     if (parts.length !== 3 || parts.some(Number.isNaN)) {
-      setErrorMsg(locale === 'en' ? 'Please select a valid birth date.' : '請選擇有效的出生日期。');
+      setErrorMsg(locale === 'en' ? 'Please select a valid birth date.' : fmtZh('請選擇有效的出生日期。'));
       return;
     }
     const [year, month, day] = parts;
@@ -210,11 +233,27 @@ export const DestinyWorkspace: React.FC = () => {
       setErrorMsg(
         locale === 'en'
           ? 'Please enter a year between 1901 and 2099.'
-          : '請輸入 1901 至 2099 年之間的出生年份。'
+          : fmtZh('請輸入 1901 至 2099 年之間的出生年份。')
       );
       return;
     }
-    triggerRitualAndCompute({ calendar, year, month, day, hour, minute, gender, isLeapMonth, focus });
+    triggerRitualAndCompute({
+      calendar,
+      year,
+      month,
+      day,
+      hour,
+      minute,
+      gender,
+      isLeapMonth,
+      focus,
+      cityId,
+    });
+  }
+
+  function switchTab(next: TabKey) {
+    setActiveTab(next);
+    trackEvent('tab_viewed', { tab: next });
   }
 
   function handleCopyLink() {
@@ -231,16 +270,23 @@ export const DestinyWorkspace: React.FC = () => {
       setIsUnlocked(true);
       setCodeError(false);
       window.localStorage.setItem('tianming_report_unlocked', '1');
+      trackEvent('dossier_unlocked', { method: 'code' });
     } else {
       setCodeError(true);
     }
   }
 
   function handleUnlockCta() {
+    trackEvent('checkout_clicked', { price: 9.9 });
     if (MONETIZATION_CONFIG.mode === 'external_checkout' && MONETIZATION_CONFIG.checkoutUrl) {
       window.open(MONETIZATION_CONFIG.checkoutUrl, '_blank', 'noopener,noreferrer');
     }
     setShowCodeBox(true);
+  }
+
+  function handlePrintPdf() {
+    trackEvent('pdf_exported', { locale });
+    window.print();
   }
 
   const strengthLabel =
@@ -251,6 +297,7 @@ export const DestinyWorkspace: React.FC = () => {
         : t.strengthBalanced;
 
   const pillarTitles = [t.pillarYear, t.pillarMonth, t.pillarDay, t.pillarHour];
+  const solarOffsetPreview = getSolarOffsetMinutes(cityId);
 
   const dossierSerial = chartBundle
     ? `TM-${chartBundle.bazi.pillars[2].ganZhi}-${chartBundle.bazi.birthYear}`
@@ -375,6 +422,32 @@ export const DestinyWorkspace: React.FC = () => {
                   </div>
                 </div>
 
+                {/* Birth City (True Solar Time Calibration) */}
+                <div>
+                  <div className="flex items-center justify-between">
+                    <label className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-ash">
+                      <MapPin className="h-3.5 w-3.5 text-gold" />
+                      {locale === 'en' ? 'Birth City (True Solar Time)' : fmtZh('出生城市（真太陽時校準）')}
+                    </label>
+                    {solarOffsetPreview !== 0 && (
+                      <span className="font-mono text-[11px] text-gold">
+                        {solarOffsetPreview > 0 ? `+${solarOffsetPreview}` : solarOffsetPreview} min
+                      </span>
+                    )}
+                  </div>
+                  <select
+                    value={cityId}
+                    onChange={(e) => setCityId(e.target.value)}
+                    className="mt-1.5 w-full rounded-xl border border-gold/25 bg-obsidian px-3.5 py-2.5 text-xs text-ivory focus:border-gold focus:outline-none"
+                  >
+                    {SOLAR_CITIES.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {locale === 'en' ? c.en : fmtZh(c.zh)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
                 {/* Gender */}
                 <div>
                   <label className="block text-xs font-medium uppercase tracking-wider text-ash">
@@ -398,10 +471,12 @@ export const DestinyWorkspace: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Focus Area (Dynamic Reading Lens) */}
+                {/* Focus Area */}
                 <div>
                   <label className="block text-xs font-medium uppercase tracking-wider text-ash">
-                    {locale === 'en' ? 'Primary Reading Focus (2026–2028)' : '本次推演核心焦點（2026–2028 流年）'}
+                    {locale === 'en'
+                      ? 'Primary Reading Focus (2026–2028)'
+                      : fmtZh('本次推演核心焦點（2026–2028 流年）')}
                   </label>
                   <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {FOCUS_OPTIONS.map(({ key, icon: Icon, en, zh }) => (
@@ -416,7 +491,7 @@ export const DestinyWorkspace: React.FC = () => {
                         }`}
                       >
                         <Icon className="h-3.5 w-3.5" />
-                        <span>{locale === 'en' ? en : zh}</span>
+                        <span>{locale === 'en' ? en : fmtZh(zh)}</span>
                       </button>
                     ))}
                   </div>
@@ -473,15 +548,21 @@ export const DestinyWorkspace: React.FC = () => {
                 <div>
                   <div className="flex flex-wrap items-center gap-2 text-xs text-ash">
                     <span className="font-mono">{chartBundle.bazi.solarDateStr}</span>
+                    {chartBundle.bazi.solarOffsetMinutes !== 0 && (
+                      <span className="rounded bg-gold/15 px-1.5 py-0.5 font-mono text-[10px] text-gold">
+                        TST {chartBundle.bazi.solarOffsetMinutes > 0 ? '+' : ''}
+                        {chartBundle.bazi.solarOffsetMinutes}m
+                      </span>
+                    )}
                     <span>·</span>
-                    <span>{chartBundle.bazi.lunarDateStr}</span>
+                    <span>{fmtZh(chartBundle.bazi.lunarDateStr)}</span>
                     <span>·</span>
-                    <span className="text-gold">{chartBundle.bazi.zodiac[locale]}</span>
+                    <span className="text-gold">{pickText(chartBundle.bazi.zodiac, locale)}</span>
                   </div>
-                  <h2 className="mt-1 font-serif text-2xl font-semibold text-ivory sm:text-3xl">
-                    {chartBundle.bazi.dayMaster.name[locale]} —{' '}
+                  <h2 className="mt-1 font-serif text-2xl font-semibold text-ivory sm:text-3xl print-text-dark">
+                    {pickText(chartBundle.bazi.dayMaster.name, locale)} —{' '}
                     <span className="text-gold-bright">
-                      {chartBundle.bazi.dayMaster.archetype[locale]}
+                      {pickText(chartBundle.bazi.dayMaster.archetype, locale)}
                     </span>
                   </h2>
                 </div>
@@ -491,13 +572,13 @@ export const DestinyWorkspace: React.FC = () => {
                 {!isUnlocked && (
                   <button
                     type="button"
-                    onClick={() => setActiveTab('report')}
+                    onClick={() => switchTab('report')}
                     className="btn-tactile inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-gold-bright to-gold px-3.5 py-2 text-xs font-bold text-obsidian shadow hover:brightness-105 cursor-pointer"
                   >
                     <Lock className="h-3.5 w-3.5" />
                     {locale === 'en'
                       ? `Unlock Full Dossier (${MONETIZATION_CONFIG.priceDisplay.en})`
-                      : `解鎖完整深度命書 (${MONETIZATION_CONFIG.priceDisplay['zh-TW']})`}
+                      : fmtZh(`解鎖完整深度命書 (${MONETIZATION_CONFIG.priceDisplay['zh-TW']})`)}
                   </button>
                 )}
                 <button
@@ -532,7 +613,7 @@ export const DestinyWorkspace: React.FC = () => {
                 <button
                   key={key}
                   type="button"
-                  onClick={() => setActiveTab(key)}
+                  onClick={() => switchTab(key)}
                   className={`btn-tactile inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold cursor-pointer ${
                     activeTab === key
                       ? 'bg-gold text-obsidian shadow'
@@ -564,7 +645,7 @@ export const DestinyWorkspace: React.FC = () => {
                     ).map((m) => (
                       <div key={m.key} className="celestial-card rounded-2xl p-4">
                         <div className="text-[11px] font-medium text-ash">
-                          {locale === 'en' ? m.en : m.zh}
+                          {locale === 'en' ? m.en : fmtZh(m.zh)}
                         </div>
                         <div className="mt-1 flex items-baseline justify-between">
                           <span className="font-mono text-2xl font-bold text-ivory">{m.val}</span>
@@ -586,17 +667,17 @@ export const DestinyWorkspace: React.FC = () => {
                       {t.dayMasterLabel}
                     </div>
                     <h3 className="mt-1 font-serif text-3xl font-semibold text-ivory">
-                      {chartBundle.bazi.dayMaster.archetype[locale]}
+                      {pickText(chartBundle.bazi.dayMaster.archetype, locale)}
                     </h3>
                     <p className="mt-2 text-sm italic text-gold/90">
-                      “{chartBundle.bazi.dayMaster.tagline[locale]}”
+                      “{pickText(chartBundle.bazi.dayMaster.tagline, locale)}”
                     </p>
                     <p className="mt-4 text-sm leading-relaxed text-ivory/85">
-                      {chartBundle.bazi.dayMaster.summary[locale]}
+                      {pickText(chartBundle.bazi.dayMaster.summary, locale)}
                     </p>
 
                     <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                      {chartBundle.bazi.dayMaster.strengths[locale].map((s, idx) => (
+                      {pickList(chartBundle.bazi.dayMaster.strengths, locale).map((s, idx) => (
                         <div
                           key={idx}
                           className="rounded-xl border border-gold/15 bg-obsidian/70 p-3 text-xs leading-relaxed text-ivory/90"
@@ -612,11 +693,11 @@ export const DestinyWorkspace: React.FC = () => {
                         href={`/day-master/${chartBundle.bazi.dayMaster.slug}`}
                         className="inline-flex items-center gap-1.5 text-xs font-semibold text-gold hover:underline"
                       >
-                        {t.readGuide}: {chartBundle.bazi.dayMaster.name[locale]} →
+                        {t.readGuide}: {pickText(chartBundle.bazi.dayMaster.name, locale)} →
                       </a>
                       <button
                         type="button"
-                        onClick={() => setActiveTab('report')}
+                        onClick={() => switchTab('report')}
                         className="text-xs font-semibold text-gold-bright hover:underline cursor-pointer"
                       >
                         {t.tabReport} →
@@ -719,18 +800,18 @@ export const DestinyWorkspace: React.FC = () => {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-gold">
-                          {locale === 'en' ? 'Dynamic Annual Transits' : '近三年實時流年紅綠燈'}
+                          {locale === 'en' ? 'Dynamic Annual Transits' : fmtZh('近三年實時流年紅綠燈')}
                         </div>
                         <h3 className="mt-1 font-serif text-2xl font-semibold text-ivory">
-                          {locale === 'en' ? '2026–2028 Momentum Window' : '2026–2028 關鍵流年運勢預覽'}
+                          {locale === 'en' ? '2026–2028 Momentum Window' : fmtZh('2026–2028 關鍵流年運勢預覽')}
                         </h3>
                       </div>
                       <button
                         type="button"
-                        onClick={() => setActiveTab('report')}
+                        onClick={() => switchTab('report')}
                         className="text-xs font-semibold text-gold hover:underline cursor-pointer"
                       >
-                        {locale === 'en' ? 'Full Action Plan →' : '查看完整流年對策 →'}
+                        {locale === 'en' ? 'Full Action Plan →' : fmtZh('查看完整流年對策 →')}
                       </button>
                     </div>
 
@@ -757,13 +838,13 @@ export const DestinyWorkspace: React.FC = () => {
                                 </span>
                               </div>
                               <div className="mt-1 text-[11px] text-gold/85">
-                                {tr.relationTag[locale]}
+                                {pickText(tr.relationTag, locale)}
                               </div>
                               <div className="mt-2 font-serif text-base font-semibold text-ivory">
-                                {tr.headline[locale]}
+                                {pickText(tr.headline, locale)}
                               </div>
                               <p className="mt-2 text-xs leading-relaxed text-ash">
-                                {tr.guidance[locale]}
+                                {pickText(tr.guidance, locale)}
                               </p>
                             </div>
                           </div>
@@ -773,18 +854,37 @@ export const DestinyWorkspace: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Right Column: Shareable 9:16 Card */}
-                <div className="lg:col-span-4 animate-fade-up stagger-2">
+                {/* Right Column: Shareable 9:16 Card + Quick Cross-Links */}
+                <div className="space-y-6 lg:col-span-4 animate-fade-up stagger-2">
                   <ShareCardCanvas
                     bazi={chartBundle.bazi}
                     ziwei={chartBundle.ziwei}
                     locale={locale}
                   />
+                  <div className="celestial-card rounded-2xl p-5 space-y-3">
+                    <div className="text-xs font-semibold uppercase tracking-[0.16em] text-gold">
+                      {locale === 'en' ? 'Explore More Tools' : fmtZh('更多免費東方命理工具')}
+                    </div>
+                    <a
+                      href="/compatibility"
+                      className="btn-tactile flex items-center justify-between rounded-xl border border-gold/20 bg-obsidian/80 px-4 py-3 text-xs font-semibold text-ivory hover:border-gold hover:text-gold"
+                    >
+                      <span>{locale === 'en' ? 'Dual BaZi Compatibility' : fmtZh('雙人八字合盤（情侶 / 合夥人）')}</span>
+                      <span>→</span>
+                    </a>
+                    <a
+                      href="/daily"
+                      className="btn-tactile flex items-center justify-between rounded-xl border border-gold/20 bg-obsidian/80 px-4 py-3 text-xs font-semibold text-ivory hover:border-gold hover:text-gold"
+                    >
+                      <span>{locale === 'en' ? 'Daily Almanac & I-Ching Oracle' : fmtZh('今日黃曆宜忌 × 易經每日一卦')}</span>
+                      <span>→</span>
+                    </a>
+                  </div>
                 </div>
               </div>
             )}
 
-            {/* TAB 2: BAZI FOUR PILLARS */}
+            {/* TAB 2: BAZI FOUR PILLARS + SHEN SHA + TIAO HOU */}
             {activeTab === 'bazi' && (
               <div className="space-y-6 animate-fade-up">
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -804,7 +904,7 @@ export const DestinyWorkspace: React.FC = () => {
                             {pillarTitles[idx]}
                           </span>
                           <span className="rounded bg-obsidian px-2 py-0.5 text-[11px] text-ash">
-                            {pillar.tenGod[locale]}
+                            {pickText(pillar.tenGod, locale)}
                           </span>
                         </div>
 
@@ -854,12 +954,53 @@ export const DestinyWorkspace: React.FC = () => {
                           </div>
                           <div className="flex items-center justify-between">
                             <span className="text-ash">{t.nayin}</span>
-                            <span className="font-medium text-ivory/90">{pillar.naYin}</span>
+                            <span className="font-medium text-ivory/90">{fmtZh(pillar.naYin)}</span>
                           </div>
                         </div>
                       </div>
                     );
                   })}
+                </div>
+
+                {/* Classical Shen Sha & Seasonal Tiao Hou */}
+                <div className="grid gap-6 lg:grid-cols-12">
+                  <div className="celestial-card rounded-2xl p-6 lg:col-span-7">
+                    <div className="text-xs font-semibold uppercase tracking-[0.16em] text-gold">
+                      {locale === 'en' ? 'Classical Shen Sha Stars' : fmtZh('原局經典神煞吉星')}
+                    </div>
+                    <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                      {chartBundle.bazi.shenSha.map((s) => (
+                        <div key={s.key} className="rounded-xl border border-gold/20 bg-obsidian/80 p-3.5">
+                          <div className="flex items-center justify-between">
+                            <span className="font-semibold text-sm text-gold-bright">
+                              ✦ {pickText(s.name, locale)}
+                            </span>
+                            <span className="rounded bg-gold/15 px-1.5 py-0.5 font-serif text-xs text-gold">
+                              {s.pillarMatched}
+                            </span>
+                          </div>
+                          <p className="mt-1.5 text-xs leading-relaxed text-ash">
+                            {pickText(s.desc, locale)}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="celestial-card rounded-2xl p-6 lg:col-span-5">
+                    <div className="text-xs font-semibold uppercase tracking-[0.16em] text-gold">
+                      {locale === 'en' ? 'Seasonal Tiao Hou Conditioning' : fmtZh('四季調候用神心法')}
+                    </div>
+                    <h4 className="mt-2 font-serif text-2xl font-semibold text-ivory">
+                      {pickText(chartBundle.bazi.tiaoHou.season, locale)}
+                    </h4>
+                    <p className="mt-2 text-xs leading-relaxed text-ash">
+                      {pickText(chartBundle.bazi.tiaoHou.climate, locale)}
+                    </p>
+                    <div className="mt-4 rounded-xl border border-gold/25 bg-gold/10 p-3.5 text-xs leading-relaxed text-ivory/90">
+                      {pickText(chartBundle.bazi.tiaoHou.remedy, locale)}
+                    </div>
+                  </div>
                 </div>
 
                 {/* 10-Year Luck Pillars Strip */}
@@ -880,9 +1021,7 @@ export const DestinyWorkspace: React.FC = () => {
                           <span style={{ color: ELEMENT_META[c.stemElement].color }}>{c.stem}</span>
                           <span style={{ color: ELEMENT_META[c.branchElement].color }}>{c.branch}</span>
                         </div>
-                        <div className="mt-1 font-mono text-[10px] text-ash/80">
-                          {c.startYear}
-                        </div>
+                        <div className="mt-1 font-mono text-[10px] text-ash/80">{c.startYear}</div>
                         <div className="mt-1.5 inline-block rounded-full bg-gold/15 px-2 py-0.5 font-mono text-[10px] text-gold">
                           {c.score}
                         </div>
@@ -893,10 +1032,11 @@ export const DestinyWorkspace: React.FC = () => {
               </div>
             )}
 
-            {/* TAB 3: LIFE FORTUNE CURVE */}
+            {/* TAB 3: LIFE FORTUNE K-LINE */}
             {activeTab === 'curve' && (
               <LifeCurveChart
                 cycles={chartBundle.bazi.luckCycles}
+                yearlyKLine={chartBundle.bazi.yearlyKLine}
                 peakCycle={chartBundle.bazi.peakCycle}
                 currentAge={chartBundle.bazi.currentAge}
                 locale={locale}
@@ -927,13 +1067,12 @@ export const DestinyWorkspace: React.FC = () => {
                     </div>
 
                     <div className="flex items-center gap-4">
-                      {/* Classical Cinnabar Seal */}
                       <div
                         className="cinnabar-seal flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-md text-xs font-bold leading-tight tracking-widest"
                         aria-label="TianMing Archival Seal"
                       >
                         <span>天命</span>
-                        <span>鑑藏</span>
+                        <span>{locale === 'zh-CN' ? '鉴藏' : '鑑藏'}</span>
                       </div>
 
                       {isUnlocked && (
@@ -944,7 +1083,7 @@ export const DestinyWorkspace: React.FC = () => {
                           </span>
                           <button
                             type="button"
-                            onClick={() => window.print()}
+                            onClick={handlePrintPdf}
                             className="btn-tactile inline-flex items-center justify-center gap-2 rounded-xl bg-gold px-4 py-2 text-xs font-bold text-obsidian hover:bg-gold-bright cursor-pointer"
                           >
                             <Printer className="h-4 w-4" />
@@ -971,8 +1110,8 @@ export const DestinyWorkspace: React.FC = () => {
                         <p className="mt-2 text-sm text-ash">{t.earlyAccessNote}</p>
                         <div className="mt-4 flex flex-wrap gap-2 text-[11px] text-ivory/85">
                           {(locale === 'en'
-                            ? ['2026–2028 Annual Transits', 'Bespoke Focus Playbook', '80-Year Decade Roadmap', 'Printable Hardcover PDF']
-                            : ['2026–2028 連續三年流年詳批', '所選焦點專屬對策', '80 年八步大運逐期拆解', '典藏篆印白底 PDF 匯出']
+                            ? ['2026–2028 Annual Transits', 'Shen Sha & Tiao Hou Guide', '80-Year Decade Roadmap', 'Printable Hardcover PDF']
+                            : ['2026–2028 連續三年流年詳批', '神煞與四季調候心法', '80 年八步大運逐期拆解', '典藏篆印白底 PDF 匯出'].map(fmtZh)
                           ).map((pill) => (
                             <span key={pill} className="rounded-full border border-gold/25 bg-obsidian/80 px-3 py-1">
                               ✦ {pill}
@@ -1049,7 +1188,7 @@ export const DestinyWorkspace: React.FC = () => {
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-gold">
-                            {chapter.badge[locale]}
+                            {pickText(chapter.badge, locale)}
                           </span>
                           {lockedNow && (
                             <span className="inline-flex items-center gap-1 rounded-full border border-gold/30 bg-obsidian px-2.5 py-0.5 text-[11px] text-gold">
@@ -1059,7 +1198,7 @@ export const DestinyWorkspace: React.FC = () => {
                           )}
                         </div>
                         <h4 className="mt-2 font-serif text-2xl font-semibold text-ivory print-text-dark">
-                          {chapter.title[locale]}
+                          {pickText(chapter.title, locale)}
                         </h4>
 
                         <div
@@ -1067,11 +1206,11 @@ export const DestinyWorkspace: React.FC = () => {
                             lockedNow ? 'select-none blur-[6px] opacity-55' : ''
                           }`}
                         >
-                          {chapter.paragraphs[locale].map((p, i) => (
+                          {pickList(chapter.paragraphs, locale).map((p, i) => (
                             <p key={i}>{p}</p>
                           ))}
                           <ul className="mt-4 grid gap-2 pt-2 sm:grid-cols-2">
-                            {chapter.highlights[locale].map((h, i) => (
+                            {pickList(chapter.highlights, locale).map((h, i) => (
                               <li
                                 key={i}
                                 className="rounded-lg border border-gold/15 bg-obsidian/70 px-3 py-2 text-xs text-ivory/90"
