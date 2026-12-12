@@ -1,0 +1,42 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="About & Classical Methodology | TianMing Eastern Astrology"
+  description="How TianMing computes deterministic BaZi Four Pillars, Zi Wei Dou Shu 12-Palace star maps, and 80-year Luck Cycles locally in your browser."
+  canonicalPath="/about"
+>
+  <article class="mx-auto max-w-3xl px-4 py-14 sm:px-6 lg:px-8 space-y-8">
+    <div>
+      <div class="text-xs font-semibold uppercase tracking-[0.18em] text-gold">
+        About &amp; Methodology · 排盤原理與方法論
+      </div>
+      <h1 class="mt-2 font-serif text-4xl font-semibold text-ivory sm:text-5xl">
+        Classical Precision, Modern Clarity
+      </h1>
+    </div>
+
+    <section class="celestial-card rounded-2xl p-6 sm:p-8 space-y-4 text-sm leading-relaxed text-ivory/85">
+      <h2 class="font-serif text-2xl font-semibold text-ivory">1. Deterministic Local Calculation</h2>
+      <p>
+        TianMing runs two open, deterministic classical engines directly inside your browser:
+        <strong class="text-gold">lunar-javascript</strong> for astronomical Solar Terms (節氣), Four Pillars (四柱八字), Hidden Stems (地支藏干), Ten Gods (十神), and 10-Year Luck Pillars (大運); and
+        <strong class="text-gold">iztro</strong> for traditional Zi Wei Dou Shu (紫微斗數) 12-Palace star placement, brightness, and Four Transformations (四化).
+      </p>
+      <p>
+        Because every calculation executes locally on your device, chart results are instantaneous, reproducible, and completely private.
+      </p>
+
+      <h2 class="pt-4 font-serif text-2xl font-semibold text-ivory">2. Five Elements &amp; Life Fortune Curve</h2>
+      <p>
+        In classical BaZi, the Month Earthly Branch (月令) commands seasonal elemental dominance. Our Five Elements engine weights stems, branches, and hidden stems accordingly to estimate Day Master strength and Useful Gods (喜用神), then scores each 10-year Luck Pillar to chart your 80-year momentum curve.
+      </p>
+
+      <h2 class="pt-4 font-serif text-2xl font-semibold text-ivory">3. Cultural &amp; Self-Reflection Purpose</h2>
+      <p>
+        Eastern astrology is a millennia-old symbolic framework for reflection, timing awareness, and understanding personal tendencies. We present it cleanly without superstition, fear-mongering, or dark patterns.
+      </p>
+    </section>
+  </article>
+</BaseLayout>

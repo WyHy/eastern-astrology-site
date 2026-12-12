@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build output
+dist/
+.astro/
+
+# Environment
+.env
+.env.production
+.env.local
+
+# macOS
+.DS_Store
+
+# Logs
+npm-debug.log*

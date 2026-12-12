@@ -1,0 +1,128 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Cormorant Garamond", "Noto Serif TC", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-obsidian: #080A0F;
+  --color-ink: #10141F;
+  --color-ink-elevated: #171C2B;
+  --color-gold: #D8B36A;
+  --color-gold-bright: #EED195;
+  --color-gold-dim: #8A7142;
+  --color-cinnabar: #C94A38;
+  --color-ivory: #F3EDE2;
+  --color-ash: #9A958B;
+
+  --color-wood: #4AA37A;
+  --color-fire: #D45542;
+  --color-earth: #C89B4F;
+  --color-metal: #BAC5D6;
+  --color-water: #4E82C4;
+}
+
+@layer base {
+  html {
+    background-color: #080a0f;
+    color: #f3ede2;
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    background-color: #080a0f;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(216, 179, 106, 0.11), transparent 65%),
+      radial-gradient(ellipse 60% 40% at 90% 100%, rgba(78, 130, 196, 0.08), transparent 60%);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  ::selection {
+    background-color: rgba(216, 179, 106, 0.28);
+    color: #f3ede2;
+  }
+}
+
+.celestial-card {
+  background: linear-gradient(180deg, rgba(23, 28, 43, 0.88) 0%, rgba(15, 19, 30, 0.94) 100%);
+  border: 1px solid rgba(216, 179, 106, 0.18);
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.celestial-card-hover {
+  transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.celestial-card-hover:hover {
+  border-color: rgba(216, 179, 106, 0.44);
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.55), 0 0 24px rgba(216, 179, 106, 0.08);
+}
+
+.gold-hairline {
+  background: linear-gradient(90deg, transparent, rgba(216, 179, 106, 0.35), transparent);
+  height: 1px;
+}
+
+.noise-overlay {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes spinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spin-slow {
+  animation: spinSlow 90s linear infinite;
+}
+
+/* Print / PDF export styling for unlocked Deep Report */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+  .no-print,
+  header,
+  footer,
+  .noise-overlay {
+    display: none !important;
+  }
+  .celestial-card {
+    background: #ffffff !important;
+    border: 1px solid #d1d5db !important;
+    box-shadow: none !important;
+    color: #111827 !important;
+    break-inside: avoid;
+  }
+  .print-text-dark {
+    color: #111827 !important;
+  }
+}

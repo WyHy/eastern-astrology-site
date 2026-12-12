@@ -1,0 +1,32 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Privacy Policy (Zero-Upload Architecture) | TianMing"
+  description="TianMing computes all BaZi and Zi Wei Dou Shu charts 100% locally in your browser. Your birth date and time are never uploaded to a server."
+  canonicalPath="/privacy"
+>
+  <article class="mx-auto max-w-3xl px-4 py-14 sm:px-6 lg:px-8 space-y-6">
+    <div>
+      <div class="text-xs font-semibold uppercase tracking-[0.18em] text-gold">Privacy Policy</div>
+      <h1 class="mt-2 font-serif text-4xl font-semibold text-ivory">Zero-Upload Privacy Policy</h1>
+      <p class="mt-2 text-xs text-ash">Last updated: December 2026</p>
+    </div>
+
+    <div class="celestial-card rounded-2xl p-6 sm:p-8 space-y-4 text-sm leading-relaxed text-ivory/85">
+      <p>
+        <strong class="text-ivory">1. Local Browser Processing:</strong> All birth dates, birth times, and gender inputs entered into TianMing are processed strictly inside your local web browser. We do not transmit, store, or sell your personal birth data on any backend database.
+      </p>
+      <p>
+        <strong class="text-ivory">2. Local Storage Preferences:</strong> We use standard browser <code class="text-gold">localStorage</code> solely to remember your preferred display language (English or Traditional Chinese) and whether you have unlocked a local dossier session. You may clear this data at any time via your browser settings.
+      </p>
+      <p>
+        <strong class="text-ivory">3. Shareable URLs:</strong> When you click “Copy Chart Link”, your chart parameters are encoded in the URL query string so you can share or bookmark your chart. Only share that link with people you trust.
+      </p>
+      <p>
+        <strong class="text-ivory">4. Third-Party Checkout &amp; Hosting:</strong> Static site delivery is hosted on Cloudflare Pages. If you choose to purchase a premium dossier via an external Merchant of Record (such as Gumroad, Ko-fi, or Lemon Squeezy), payment processing is governed by that provider’s privacy policy.
+      </p>
+    </div>
+  </article>
+</BaseLayout>

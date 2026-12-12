@@ -1,0 +1,137 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { DAY_MASTERS, ELEMENT_META, type DayMasterProfile } from '@/data/dayMasters';
+
+export function getStaticPaths() {
+  return DAY_MASTERS.map((dm) => ({
+    params: { slug: dm.slug },
+    props: { dm },
+  }));
+}
+
+interface Props {
+  dm: DayMasterProfile;
+}
+
+const { dm } = Astro.props;
+const meta = ELEMENT_META[dm.element];
+---
+
+<BaseLayout
+  title={`${dm.name.en} Day Master (${dm.archetype.en}) — BaZi Meaning, Career & Love | TianMing`}
+  description={`${dm.tagline.en} Complete BaZi guide to ${dm.name.en} (${dm.name['zh-TW']}): personality, career paths, relationships, and favorable elements.`}
+  canonicalPath={`/day-master/${dm.slug}`}
+>
+  <article class="mx-auto max-w-4xl px-4 py-14 sm:px-6 lg:px-8">
+    <a href="/day-master" class="text-xs font-medium text-gold hover:underline">
+      ← All 10 Day Masters / 返回十天干百科
+    </a>
+
+    <!-- Hero Header -->
+    <div class="mt-6 flex flex-col gap-6 sm:flex-row sm:items-center">
+      <div
+        class="flex h-24 w-24 shrink-0 items-center justify-center rounded-3xl border-2 bg-obsidian font-serif text-6xl font-bold shadow-xl"
+        style={`color: ${meta.color}; border-color: ${meta.color};`}
+      >
+        {dm.symbol}
+      </div>
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span
+            class="rounded-full border px-3 py-0.5 text-xs font-semibold uppercase tracking-wider"
+            style={`color: ${meta.color}; border-color: ${meta.border}; background-color: ${meta.bg};`}
+          >
+            {dm.polarity} {meta.en} · {dm.pinyin}
+          </span>
+          <span class="text-xs text-ash">{dm.name['zh-TW']}</span>
+        </div>
+        <h1 class="mt-2 font-serif text-4xl font-semibold text-ivory sm:text-5xl">
+          {dm.name.en}: <span class="text-gold-bright">{dm.archetype.en}</span>
+        </h1>
+        <p class="mt-1 font-serif text-xl text-gold/85">{dm.archetype['zh-TW']}</p>
+      </div>
+    </div>
+
+    <div class="gold-hairline my-8"></div>
+
+    <!-- Core Essence -->
+    <section class="celestial-card rounded-2xl p-6 sm:p-8 space-y-4">
+      <h2 class="font-serif text-2xl font-semibold text-ivory">Core Essence / 核心性格原型</h2>
+      <p class="text-base leading-relaxed text-ivory/90">{dm.summary.en}</p>
+      <p class="text-sm leading-relaxed text-ash">{dm.summary['zh-TW']}</p>
+    </section>
+
+    <!-- Strengths & Blind Spots -->
+    <div class="mt-6 grid gap-6 md:grid-cols-2">
+      <section class="celestial-card rounded-2xl p-6">
+        <h2 class="font-serif text-2xl font-semibold text-ivory">Key Strengths / 核心優勢</h2>
+        <ul class="mt-4 space-y-3 text-sm text-ivory/85">
+          {dm.strengths.en.map((s, i) => (
+            <li class="border-l-2 border-wood/60 pl-3">
+              <div>{s}</div>
+              <div class="mt-0.5 text-xs text-ash">{dm.strengths['zh-TW'][i]}</div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section class="celestial-card rounded-2xl p-6">
+        <h2 class="font-serif text-2xl font-semibold text-ivory">Blind Spots / 成長盲點</h2>
+        <ul class="mt-4 space-y-3 text-sm text-ivory/85">
+          {dm.blindSpots.en.map((b, i) => (
+            <li class="border-l-2 border-cinnabar/60 pl-3">
+              <div>{b}</div>
+              <div class="mt-0.5 text-xs text-ash">{dm.blindSpots['zh-TW'][i]}</div>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+
+    <!-- Career & Relationships -->
+    <div class="mt-6 grid gap-6 md:grid-cols-2">
+      <section class="celestial-card rounded-2xl p-6">
+        <h2 class="font-serif text-2xl font-semibold text-ivory">Career Arenas / 適合事業方向</h2>
+        <ul class="mt-4 space-y-2.5 text-sm text-ivory/85">
+          {dm.careerPaths.en.map((c, i) => (
+            <li class="rounded-xl border border-gold/15 bg-obsidian/70 px-3.5 py-2.5">
+              <div class="font-medium text-ivory">{c}</div>
+              <div class="text-xs text-ash">{dm.careerPaths['zh-TW'][i]}</div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section class="celestial-card rounded-2xl p-6 space-y-3">
+        <h2 class="font-serif text-2xl font-semibold text-ivory">Love &amp; Relationships / 感情風格</h2>
+        <p class="text-sm leading-relaxed text-ivory/85">{dm.relationshipStyle.en}</p>
+        <p class="text-xs leading-relaxed text-ash">{dm.relationshipStyle['zh-TW']}</p>
+      </section>
+    </div>
+
+    <!-- Classical Wisdom -->
+    <section class="celestial-card mt-6 rounded-2xl border-gold/30 p-6 sm:p-8 space-y-3">
+      <div class="text-xs font-semibold uppercase tracking-[0.16em] text-gold">
+        Classical BaZi Wisdom · 傳統命理進階心法
+      </div>
+      <p class="text-base leading-relaxed text-ivory/90">{dm.growthAdvice.en}</p>
+      <p class="text-sm leading-relaxed text-ash">{dm.growthAdvice['zh-TW']}</p>
+    </section>
+
+    <!-- Conversion CTA back to Calculator -->
+    <section class="celestial-card mt-10 rounded-3xl border-gold/40 bg-gradient-to-r from-ink-elevated to-obsidian p-8 text-center">
+      <h2 class="font-serif text-3xl font-semibold text-ivory">
+        Is {dm.name.en} Your Day Master?
+      </h2>
+      <p class="mx-auto mt-2 max-w-xl text-sm text-ash">
+        Cast your complete Four Pillars (BaZi), Zi Wei Dou Shu 12-Palace star map, and 80-Year Life Fortune Curve in seconds — 100% private and free.
+      </p>
+      <a
+        href="/#calculator"
+        class="mt-6 inline-flex items-center gap-2 rounded-xl bg-gold px-6 py-3 text-sm font-bold text-obsidian transition hover:bg-gold-bright"
+      >
+        Open Free BaZi &amp; Zi Wei Calculator →
+      </a>
+    </section>
+  </article>
+</BaseLayout>

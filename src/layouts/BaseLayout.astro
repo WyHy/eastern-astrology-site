@@ -1,0 +1,181 @@
+---
+import '@/styles/global.css';
+
+interface Props {
+  title: string;
+  description: string;
+  canonicalPath?: string;
+}
+
+const { title, description, canonicalPath = '/' } = Astro.props;
+const siteUrl = Astro.site?.toString().replace(/\/$/, '') ?? 'https://tianming-astrology.pages.dev';
+const canonicalUrl = `${siteUrl}${canonicalPath}`;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+
+    <!-- Editorial Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23080A0F'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23D8B36A' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23D8B36A'/%3E%3Cpath d='M32 6v10M32 48v10M6 32h10M48 32h10' stroke='%23D8B36A' stroke-width='2'/%3E%3C/svg%3E"
+    />
+
+    <script
+      type="application/ld+json"
+      set:html={JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'WebApplication',
+        name: 'TianMing — Eastern Astrology Observatory',
+        description:
+          'Free deterministic BaZi (Four Pillars of Destiny), Zi Wei Dou Shu 12-Palace star chart, and 80-Year Life Fortune Curve calculator.',
+        applicationCategory: 'LifestyleApplication',
+        operatingSystem: 'Web',
+        offers: {
+          '@type': 'Offer',
+          price: '0',
+          priceCurrency: 'USD',
+        },
+      })}
+    />
+  </head>
+  <body class="text-ivory antialiased selection:bg-gold/30">
+    <div class="noise-overlay" aria-hidden="true"></div>
+
+    <!-- Global Navigation -->
+    <header
+      class="sticky top-0 z-30 border-b border-gold/15 bg-obsidian/85 backdrop-blur-md no-print"
+    >
+      <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
+        <a href="/" class="group flex items-center gap-3">
+          <div
+            class="flex h-9 w-9 items-center justify-center rounded-full border border-gold/40 bg-ink-elevated text-gold transition-transform duration-300 group-hover:rotate-45"
+          >
+            <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.6">
+              <circle cx="12" cy="12" r="8" />
+              <circle cx="12" cy="12" r="2.2" fill="currentColor" />
+              <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
+            </svg>
+          </div>
+          <div class="leading-tight">
+            <div class="font-serif text-xl font-semibold tracking-wide text-ivory">
+              TianMing <span class="text-gold/80 font-normal text-base">天命</span>
+            </div>
+            <div class="text-[11px] uppercase tracking-[0.18em] text-ash">
+              BaZi · Zi Wei Dou Shu
+            </div>
+          </div>
+        </a>
+
+        <nav class="hidden items-center gap-7 text-sm text-ivory/80 md:flex">
+          <a href="/#calculator" class="transition hover:text-gold">Calculator / 排盤</a>
+          <a href="/day-master" class="transition hover:text-gold">10 Day Masters / 日主百科</a>
+          <a href="/about" class="transition hover:text-gold">Methodology / 原理</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <button
+            id="global-lang-toggle"
+            type="button"
+            class="rounded-full border border-gold/30 bg-ink-elevated/80 px-3.5 py-1.5 text-xs font-medium tracking-wide text-gold transition hover:border-gold hover:bg-gold/10 cursor-pointer"
+            aria-label="Switch Language"
+          >
+            EN / 繁中
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="relative z-10">
+      <slot />
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-20 border-t border-gold/15 bg-obsidian/90 no-print">
+      <div class="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+        <div class="grid gap-8 md:grid-cols-3">
+          <div>
+            <div class="font-serif text-xl font-semibold text-ivory">
+              TianMing <span class="text-gold/80 text-base font-normal">天命觀象</span>
+            </div>
+            <p class="mt-2 text-xs leading-relaxed text-ash max-w-sm">
+              Deterministic Eastern Astrology computed 100% inside your browser using classical solar terms, Four Pillars (BaZi), and Zi Wei Dou Shu star positioning.
+            </p>
+          </div>
+          <div>
+            <div class="text-xs font-semibold uppercase tracking-[0.16em] text-gold">Explore</div>
+            <ul class="mt-3 space-y-2 text-sm text-ash">
+              <li><a href="/#calculator" class="hover:text-ivory transition">Free BaZi &amp; Zi Wei Calculator</a></li>
+              <li><a href="/day-master" class="hover:text-ivory transition">10 Day Masters Encyclopedia</a></li>
+              <li><a href="/about" class="hover:text-ivory transition">Classical Calculation Methodology</a></li>
+            </ul>
+          </div>
+          <div>
+            <div class="text-xs font-semibold uppercase tracking-[0.16em] text-gold">Trust &amp; Legal</div>
+            <ul class="mt-3 space-y-2 text-sm text-ash">
+              <li><a href="/privacy" class="hover:text-ivory transition">Privacy Policy (Zero-Upload)</a></li>
+              <li><a href="/terms" class="hover:text-ivory transition">Terms &amp; Disclaimer</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="gold-hairline my-8"></div>
+        <div class="flex flex-col justify-between gap-3 text-xs text-ash/80 sm:flex-row sm:items-center">
+          <p>© {new Date().getFullYear()} TianMing Eastern Destiny Observatory. All calculations run locally.</p>
+          <p>For cultural exploration, entertainment &amp; self-reflection purposes only.</p>
+        </div>
+      </div>
+    </footer>
+
+    <script is:inline>
+      (function () {
+        const btn = document.getElementById('global-lang-toggle');
+        if (!btn) return;
+        function readLocale() {
+          const saved = localStorage.getItem('tianming_locale');
+          if (saved === 'zh-TW' || saved === 'en') return saved;
+          return navigator.language && navigator.language.toLowerCase().startsWith('zh') ? 'zh-TW' : 'en';
+        }
+        function paint(loc) {
+          btn.textContent = loc === 'en' ? '切換繁中' : 'English';
+        }
+        let current = readLocale();
+        paint(current);
+        btn.addEventListener('click', function () {
+          current = current === 'en' ? 'zh-TW' : 'en';
+          localStorage.setItem('tianming_locale', current);
+          paint(current);
+          window.dispatchEvent(new CustomEvent('tianming:locale-change', { detail: current }));
+        });
+        window.addEventListener('tianming:locale-change', function (e) {
+          if (e.detail === 'en' || e.detail === 'zh-TW') {
+            current = e.detail;
+            paint(current);
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>
