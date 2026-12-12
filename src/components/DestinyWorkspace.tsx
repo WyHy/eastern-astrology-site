@@ -70,7 +70,15 @@ export const DestinyWorkspace: React.FC = () => {
   const [gender, setGender] = useState<'male' | 'female'>('male');
   const [isLeapMonth, setIsLeapMonth] = useState(false);
 
-  const [activeInput, setActiveInput] = useState<BirthInput | null>(null);
+  const [activeInput, setActiveInput] = useState<BirthInput | null>({
+    calendar: 'solar',
+    year: 1994,
+    month: 6,
+    day: 18,
+    hour: 10,
+    minute: 30,
+    gender: 'male',
+  });
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
   const [errorMsg, setErrorMsg] = useState<string>('');
   const [copied, setCopied] = useState(false);
@@ -417,6 +425,18 @@ export const DestinyWorkspace: React.FC = () => {
               </div>
 
               <div className="flex flex-wrap items-center gap-2 no-print">
+                {!isUnlocked && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('report')}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-gold-bright to-gold px-3.5 py-2 text-xs font-bold text-obsidian shadow transition hover:brightness-105 cursor-pointer"
+                  >
+                    <Lock className="h-3.5 w-3.5" />
+                    {locale === 'en'
+                      ? `Unlock Full Dossier (${MONETIZATION_CONFIG.priceDisplay.en})`
+                      : `解鎖完整深度命書 (${MONETIZATION_CONFIG.priceDisplay['zh-TW']})`}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={handleCopyLink}
@@ -760,58 +780,9 @@ export const DestinyWorkspace: React.FC = () => {
                   )}
                 </div>
 
-                {/* Report Chapters */}
-                <div className="space-y-5">
-                  {chartBundle.chapters.map((chapter) => {
-                    const lockedNow = chapter.locked && !isUnlocked;
-                    return (
-                      <article
-                        key={chapter.id}
-                        className="celestial-card relative overflow-hidden rounded-2xl p-6 sm:p-7"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-gold">
-                            {chapter.badge[locale]}
-                          </span>
-                          {lockedNow && (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-gold/30 bg-obsidian px-2.5 py-0.5 text-[11px] text-gold">
-                              <Lock className="h-3 w-3" />
-                              Premium
-                            </span>
-                          )}
-                        </div>
-                        <h4 className="mt-2 font-serif text-2xl font-semibold text-ivory print-text-dark">
-                          {chapter.title[locale]}
-                        </h4>
-
-                        <div
-                          className={`mt-4 space-y-3 text-sm leading-relaxed text-ivory/85 print-text-dark ${
-                            lockedNow ? 'select-none blur-[6px] opacity-55' : ''
-                          }`}
-                        >
-                          {chapter.paragraphs[locale].map((p, i) => (
-                            <p key={i}>{p}</p>
-                          ))}
-                          <ul className="mt-4 grid gap-2 pt-2 sm:grid-cols-2">
-                            {chapter.highlights[locale].map((h, i) => (
-                              <li
-                                key={i}
-                                className="rounded-lg border border-gold/15 bg-obsidian/70 px-3 py-2 text-xs text-ivory/90"
-                              >
-                                <span className="mr-1.5 text-gold">✦</span>
-                                {h}
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      </article>
-                    );
-                  })}
-                </div>
-
-                {/* Unlock Conversion Box */}
+                {/* Prominent Unlock Conversion Box (Placed right at top of Deep Report so it's unmissable) */}
                 {!isUnlocked && (
-                  <div className="celestial-card rounded-3xl border-gold/40 bg-gradient-to-br from-ink-elevated via-ink to-obsidian p-6 sm:p-8 no-print">
+                  <div className="celestial-card rounded-3xl border-gold/50 bg-gradient-to-br from-ink-elevated via-ink to-obsidian p-6 sm:p-8 shadow-[0_0_35px_rgba(216,179,106,0.14)] no-print">
                     <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
                       <div className="max-w-xl">
                         <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold/15 px-3 py-1 text-xs font-semibold text-gold-bright">
@@ -880,6 +851,55 @@ export const DestinyWorkspace: React.FC = () => {
                     )}
                   </div>
                 )}
+
+                {/* Report Chapters */}
+                <div className="space-y-5">
+                  {chartBundle.chapters.map((chapter) => {
+                    const lockedNow = chapter.locked && !isUnlocked;
+                    return (
+                      <article
+                        key={chapter.id}
+                        className="celestial-card relative overflow-hidden rounded-2xl p-6 sm:p-7"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-gold">
+                            {chapter.badge[locale]}
+                          </span>
+                          {lockedNow && (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-gold/30 bg-obsidian px-2.5 py-0.5 text-[11px] text-gold">
+                              <Lock className="h-3 w-3" />
+                              Premium
+                            </span>
+                          )}
+                        </div>
+                        <h4 className="mt-2 font-serif text-2xl font-semibold text-ivory print-text-dark">
+                          {chapter.title[locale]}
+                        </h4>
+
+                        <div
+                          className={`mt-4 space-y-3 text-sm leading-relaxed text-ivory/85 print-text-dark ${
+                            lockedNow ? 'select-none blur-[6px] opacity-55' : ''
+                          }`}
+                        >
+                          {chapter.paragraphs[locale].map((p, i) => (
+                            <p key={i}>{p}</p>
+                          ))}
+                          <ul className="mt-4 grid gap-2 pt-2 sm:grid-cols-2">
+                            {chapter.highlights[locale].map((h, i) => (
+                              <li
+                                key={i}
+                                className="rounded-lg border border-gold/15 bg-obsidian/70 px-3 py-2 text-xs text-ivory/90"
+                              >
+                                <span className="mr-1.5 text-gold">✦</span>
+                                {h}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
               </div>
             )}
           </div>
