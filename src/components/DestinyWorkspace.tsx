@@ -262,7 +262,7 @@ export const DestinyWorkspace: React.FC = () => {
       <CastingRitualOverlay visible={isCasting} locale={locale} onComplete={handleRitualComplete} />
 
       {/* Hero + Calculator Section */}
-      <section id="calculator" className="relative pt-10 pb-4 sm:pt-16">
+      <section id="calculator" className="relative pt-10 pb-4 sm:pt-16 no-print">
         <div
           className="pointer-events-none absolute left-1/2 top-0 -z-10 h-[560px] w-[560px] -translate-x-1/2 opacity-[0.08]"
           aria-hidden="true"
