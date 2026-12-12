@@ -10,9 +10,9 @@
 export const MONETIZATION_CONFIG = {
   /**
    * 'early_access': Shows Early Access unlock modal with free demo/early-bird code.
-   * 'external_checkout': Links directly to Lemon Squeezy / Gumroad / Ko-fi checkout + license code unlock.
+   * 'external_checkout': Links directly to Gumroad / Ko-fi checkout + license code unlock.
    */
-  mode: 'early_access' as 'early_access' | 'external_checkout',
+  mode: 'external_checkout' as 'early_access' | 'external_checkout',
 
   priceDisplay: {
     en: '$9.90',
@@ -24,8 +24,8 @@ export const MONETIZATION_CONFIG = {
     'zh-TW': 'US$24.00',
   },
 
-  /** Replace with your approved Lemon Squeezy checkout URL once store review passes */
-  checkoutUrl: '',
+  /** Live Gumroad digital product checkout URL */
+  checkoutUrl: 'https://wyhycraft.gumroad.com/l/bxkmby',
 
   /**
    * Offline unlock codes (case-insensitive).
