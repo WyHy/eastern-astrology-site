@@ -203,7 +203,7 @@ export const ShareCardCanvas: React.FC<Props> = ({ bazi, ziwei, locale }) => {
     // Watermark
     ctx.fillStyle = 'rgba(154, 149, 139, 0.75)';
     ctx.font = '500 15px "JetBrains Mono", monospace';
-    ctx.fillText('tianming-astrology.pages.dev', W / 2, 1222);
+    ctx.fillText('bazimap.pages.dev', W / 2, 1222);
   }, [bazi, ziwei, locale]);
 
   const handleDownload = () => {

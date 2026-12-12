@@ -8,7 +8,7 @@ interface Props {
 }
 
 const { title, description, canonicalPath = '/' } = Astro.props;
-const siteUrl = Astro.site?.toString().replace(/\/$/, '') ?? 'https://tianming-astrology.pages.dev';
+const siteUrl = Astro.site?.toString().replace(/\/$/, '') ?? 'https://bazimap.pages.dev';
 const canonicalUrl = `${siteUrl}${canonicalPath}`;
 ---
 
