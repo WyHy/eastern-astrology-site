@@ -6,6 +6,8 @@ import {
   type BilingualText,
 } from '@/data/dayMasters';
 
+export type FocusArea = 'career' | 'wealth' | 'love' | 'pivot';
+
 export interface BirthInput {
   calendar: 'solar' | 'lunar';
   year: number;
@@ -15,6 +17,7 @@ export interface BirthInput {
   minute: number;
   gender: 'male' | 'female';
   isLeapMonth?: boolean;
+  focus?: FocusArea;
 }
 
 export interface PillarInfo {
@@ -43,13 +46,38 @@ export interface LuckCyclePoint {
   branch: string;
   stemElement: FiveElement;
   branchElement: FiveElement;
-  score: number; // 28 - 96 deterministic affinity score
+  score: number;
   trend: 'peak' | 'rising' | 'steady' | 'tempering';
   theme: BilingualText;
   advice: BilingualText;
 }
 
+export interface AnnualTransit {
+  year: number;
+  ganZhi: string;
+  stem: string;
+  branch: string;
+  stemElement: FiveElement;
+  branchElement: FiveElement;
+  animal: BilingualText;
+  score: number;
+  signal: 'green' | 'amber' | 'caution';
+  relationTag: BilingualText;
+  headline: BilingualText;
+  guidance: BilingualText;
+}
+
+export interface DestinyDimensions {
+  career: number;
+  wealth: number;
+  love: number;
+  mentors: number;
+}
+
 export interface BaZiChartResult {
+  birthYear: number;
+  currentAge: number;
+  focus: FocusArea;
   solarDateStr: string;
   lunarDateStr: string;
   zodiac: BilingualText;
@@ -62,6 +90,8 @@ export interface BaZiChartResult {
   unfavorableElements: FiveElement[];
   luckCycles: LuckCyclePoint[];
   peakCycle: LuckCyclePoint;
+  annualTransits: AnnualTransit[];
+  dimensions: DestinyDimensions;
 }
 
 const STEM_META: Record<string, { element: FiveElement; polarity: 'Yang' | 'Yin'; pinyin: string }> = {
@@ -90,6 +120,17 @@ const BRANCH_META: Record<string, { element: FiveElement; pinyin: string; hidden
   酉: { element: 'Metal', pinyin: 'Yǒu', hidden: ['辛'] },
   戌: { element: 'Earth', pinyin: 'Xū', hidden: ['戊', '辛', '丁'] },
   亥: { element: 'Water', pinyin: 'Hài', hidden: ['壬', '甲'] },
+};
+
+/** Classical Six Clashes (六沖) & Six Harmonies (六合) */
+const SIX_CLASH: Record<string, string> = {
+  子: '午', 午: '子', 丑: '未', 未: '丑', 寅: '申', 申: '寅',
+  卯: '酉', 酉: '卯', 辰: '戌', 戌: '辰', 巳: '亥', 亥: '巳',
+};
+
+const SIX_HARMONY: Record<string, string> = {
+  子: '丑', 丑: '子', 寅: '亥', 亥: '寅', 卯: '戌', 戌: '卯',
+  辰: '酉', 酉: '辰', 巳: '申', 申: '巳', 午: '未', 未: '午',
 };
 
 const TEN_GOD_MAP: Record<string, BilingualText> = {
@@ -121,7 +162,6 @@ const ZODIAC_MAP: Record<string, BilingualText> = {
   猪: { en: 'Pig', 'zh-TW': '豬' },
 };
 
-/** Productive cycle: Wood -> Fire -> Earth -> Metal -> Water -> Wood */
 const GENERATES: Record<FiveElement, FiveElement> = {
   Wood: 'Fire',
   Fire: 'Earth',
@@ -138,7 +178,6 @@ const GENERATED_BY: Record<FiveElement, FiveElement> = {
   Water: 'Metal',
 };
 
-/** Controlling cycle: Wood -> Earth -> Water -> Fire -> Metal -> Wood */
 const CONTROLS: Record<FiveElement, FiveElement> = {
   Wood: 'Earth',
   Earth: 'Water',
@@ -154,6 +193,12 @@ const CONTROLLED_BY: Record<FiveElement, FiveElement> = {
   Metal: 'Fire',
   Wood: 'Metal',
 };
+
+const UPCOMING_YEARS = [
+  { year: 2026, stem: '丙', branch: '午', animal: { en: 'Fire Horse', 'zh-TW': '丙午火馬年' } },
+  { year: 2027, stem: '丁', branch: '未', animal: { en: 'Fire Goat', 'zh-TW': '丁未火羊年' } },
+  { year: 2028, stem: '戊', branch: '申', animal: { en: 'Earth Monkey', 'zh-TW': '戊申土猴年' } },
+];
 
 function describeDecade(
   stemEl: FiveElement,
@@ -214,7 +259,96 @@ function describeDecade(
   };
 }
 
+function buildAnnualTransits(
+  dayBranch: string,
+  yearBranch: string,
+  favorable: FiveElement[],
+  unfavorable: FiveElement[],
+  focus: FocusArea
+): AnnualTransit[] {
+  const focusLabelEn: Record<FocusArea, string> = {
+    career: 'career positioning and visibility',
+    wealth: 'capital allocation and revenue streams',
+    love: 'emotional clarity and relational commitments',
+    pivot: 'reinvention, relocation, or major transitions',
+  };
+  const focusLabelZh: Record<FocusArea, string> = {
+    career: '事業躍升與職涯能見度',
+    wealth: '資產佈局與現金流開拓',
+    love: '情感升溫與重要關係承諾',
+    pivot: '跨界轉型與人生賽道切換',
+  };
+
+  return UPCOMING_YEARS.map((yr) => {
+    const sEl = STEM_META[yr.stem].element;
+    const bEl = BRANCH_META[yr.branch].element;
+    let score = 60;
+
+    if (favorable.includes(sEl)) score += 13;
+    else if (unfavorable.includes(sEl)) score -= 9;
+
+    if (favorable.includes(bEl)) score += 16;
+    else if (unfavorable.includes(bEl)) score -= 11;
+
+    const hasHarmony = SIX_HARMONY[yr.branch] === dayBranch || SIX_HARMONY[yr.branch] === yearBranch;
+    const hasClash = SIX_CLASH[yr.branch] === dayBranch || SIX_CLASH[yr.branch] === yearBranch;
+
+    if (hasHarmony) score += 8;
+    if (hasClash) score -= 8;
+
+    const clamped = Math.max(36, Math.min(94, score));
+    const signal: AnnualTransit['signal'] = clamped >= 74 ? 'green' : clamped >= 54 ? 'amber' : 'caution';
+
+    const relationTag: BilingualText = hasHarmony
+      ? { en: 'Six Harmony · Noble Support', 'zh-TW': '流年六合・貴人合局' }
+      : hasClash
+        ? { en: 'Branch Clash · Dynamic Shift', 'zh-TW': '流年沖動・變局破殼' }
+        : signal === 'green'
+          ? { en: 'Useful God Alignment', 'zh-TW': '喜用神到位・順風發力' }
+          : { en: 'Steady Calibration Year', 'zh-TW': '蓄勢校準・穩健耕耘' };
+
+    const headline: BilingualText =
+      signal === 'green'
+        ? { en: 'High-Leverage Expansion Window', 'zh-TW': '高槓桿順風爆發年' }
+        : signal === 'amber'
+          ? { en: 'Selective Execution & Positioning', 'zh-TW': '精準卡位・穩中求勝年' }
+          : { en: 'Defensive Resilience & Pruning', 'zh-TW': '防禦蓄力・汰弱留強年' };
+
+    const guidance: BilingualText =
+      signal === 'green'
+        ? {
+            en: `${yr.year} (${yr.stem}${yr.branch}) strongly activates your favorable elements. Press forward decisively on ${focusLabelEn[focus]}—especially in Q2 and Q3.`,
+            'zh-TW': `${yr.year} ${yr.stem}${yr.branch}年五行高度助旺原局，非常適合在「${focusLabelZh[focus]}」主動出擊，上半年佈局、下半年放大成果。`,
+          }
+        : signal === 'amber'
+          ? {
+              en: `${yr.year} (${yr.stem}${yr.branch}) brings balanced currents. Focus on one flagship priority in ${focusLabelEn[focus]} rather than splitting attention.`,
+              'zh-TW': `${yr.year} ${yr.stem}${yr.branch}年機會與考驗並存，在「${focusLabelZh[focus]}」上宜聚焦單一高勝率主線，避免多線作戰分散精力。`,
+            }
+          : {
+              en: `${yr.year} (${yr.stem}${yr.branch}) tests structure and patience around ${focusLabelEn[focus]}. Protect reserves, refine skills, and avoid impulsive commitments.`,
+              'zh-TW': `${yr.year} ${yr.stem}${yr.branch}年流年氣場偏動盪，在「${focusLabelZh[focus]}」上以穩健防守、留足現金與心理緩衝為上策，切忌衝動豪賭。`,
+            };
+
+    return {
+      year: yr.year,
+      ganZhi: `${yr.stem}${yr.branch}`,
+      stem: yr.stem,
+      branch: yr.branch,
+      stemElement: sEl,
+      branchElement: bEl,
+      animal: yr.animal,
+      score: clamped,
+      signal,
+      relationTag,
+      headline,
+      guidance,
+    };
+  });
+}
+
 export function calculateBaZi(input: BirthInput): BaZiChartResult {
+  const focus: FocusArea = input.focus ?? 'career';
   const solar =
     input.calendar === 'solar'
       ? Solar.fromYmdHms(input.year, input.month, input.day, input.hour, input.minute, 0)
@@ -287,7 +421,6 @@ export function calculateBaZi(input: BirthInput): BaZiChartResult {
     };
   });
 
-  // Weighted Five Elements scoring (classical month-branch seasonal prominence)
   const elementsScore: Record<FiveElement, number> = {
     Wood: 0,
     Fire: 0,
@@ -297,9 +430,7 @@ export function calculateBaZi(input: BirthInput): BaZiChartResult {
   };
 
   pillars.forEach((p) => {
-    // Stems carry 10 points each
     elementsScore[p.stemElement] += 10;
-    // Branches carry 12 points (Month branch carries 26 points for seasonal command)
     const branchWeight = p.id === 'month' ? 26 : 12;
     const hiddenCount = p.hiddenStems.length || 1;
     p.hiddenStems.forEach((hs, idx) => {
@@ -340,7 +471,6 @@ export function calculateBaZi(input: BirthInput): BaZiChartResult {
     unfavorableElements = [officerEl, wealthEl, outputEl];
   } else {
     strength = 'balanced';
-    // Favor the two lowest-represented elements to preserve equilibrium
     const sorted = (Object.keys(elementsPercent) as FiveElement[]).sort(
       (a, b) => elementsPercent[a] - elementsPercent[b]
     );
@@ -348,9 +478,8 @@ export function calculateBaZi(input: BirthInput): BaZiChartResult {
     unfavorableElements = [sorted[4]];
   }
 
-  // Compute 8 Major 10-Year Luck Pillars (Da Yun)
   const yun = ec.getYun(input.gender === 'male' ? 1 : 0);
-  const rawDaYun = yun.getDaYun(9); // index 0 is pre-luck, 1..8 are the 8 major decades
+  const rawDaYun = yun.getDaYun(9);
   const luckCycles: LuckCyclePoint[] = [];
 
   for (let i = 1; i <= 8; i++) {
@@ -363,7 +492,6 @@ export function calculateBaZi(input: BirthInput): BaZiChartResult {
     const sEl = STEM_META[s]?.element ?? 'Earth';
     const bEl = BRANCH_META[b]?.element ?? 'Earth';
 
-    // Deterministic affinity scoring (Branch carries 60%, Stem carries 40%)
     let score = 56;
     if (favorableElements.includes(sEl)) score += favorableElements[0] === sEl ? 14 : 10;
     else if (unfavorableElements.includes(sEl)) score -= 11;
@@ -371,9 +499,7 @@ export function calculateBaZi(input: BirthInput): BaZiChartResult {
     if (favorableElements.includes(bEl)) score += favorableElements[0] === bEl ? 20 : 14;
     else if (unfavorableElements.includes(bEl)) score -= 14;
 
-    // Slight harmonic boost if stem generates branch
     if (GENERATES[sEl] === bEl) score += 4;
-    // Slight friction if stem clashes branch
     if (CONTROLS[sEl] === bEl) score -= 3;
 
     const clampedScore = Math.max(30, Math.min(95, Math.round(score)));
@@ -403,10 +529,34 @@ export function calculateBaZi(input: BirthInput): BaZiChartResult {
     luckCycles.reduce((best, cur) => (cur.score > best.score ? cur : best), luckCycles[0]) ??
     luckCycles[0];
 
+  const birthYear = solar.getYear();
+  const currentYear = new Date().getFullYear();
+  const currentAge = Math.max(1, Math.min(99, currentYear - birthYear));
+
+  const annualTransits = buildAnnualTransits(
+    pillars[2].branch,
+    pillars[0].branch,
+    favorableElements,
+    unfavorableElements,
+    focus
+  );
+
+  // Deterministic 4D Destiny Profile scores (64 - 95)
+  const balanceSpread = Math.max(...Object.values(elementsPercent)) - Math.min(...Object.values(elementsPercent));
+  const dimensions: DestinyDimensions = {
+    career: Math.min(95, Math.max(66, Math.round(70 + elementsPercent[officerEl] * 0.55 + (peakCycle.score - 55) * 0.3))),
+    wealth: Math.min(95, Math.max(64, Math.round(68 + elementsPercent[wealthEl] * 0.65 + elementsPercent[outputEl] * 0.35))),
+    love: Math.min(94, Math.max(65, Math.round(86 - balanceSpread * 0.32 + (SIX_HARMONY[pillars[2].branch] === pillars[1].branch ? 7 : 0)))),
+    mentors: Math.min(95, Math.max(66, Math.round(72 + elementsPercent[resourceEl] * 0.55 + (strength === 'balanced' ? 8 : 2)))),
+  };
+
   const zodiacRaw = lunar.getYearShengXiao();
 
   return {
-    solarDateStr: `${solar.getYear()}-${String(solar.getMonth()).padStart(2, '0')}-${String(
+    birthYear,
+    currentAge,
+    focus,
+    solarDateStr: `${birthYear}-${String(solar.getMonth()).padStart(2, '0')}-${String(
       solar.getDay()
     ).padStart(2, '0')} ${String(input.hour).padStart(2, '0')}:${String(input.minute).padStart(
       2,
@@ -423,5 +573,7 @@ export function calculateBaZi(input: BirthInput): BaZiChartResult {
     unfavorableElements,
     luckCycles,
     peakCycle,
+    annualTransits,
+    dimensions,
   };
 }

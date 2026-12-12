@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Sparkles,
   ShieldCheck,
@@ -14,8 +14,12 @@ import {
   RotateCcw,
   KeyRound,
   ArrowRight,
+  Briefcase,
+  Coins,
+  Heart,
+  Navigation,
 } from 'lucide-react';
-import { calculateBaZi, type BirthInput } from '@/lib/baziEngine';
+import { calculateBaZi, type BirthInput, type FocusArea } from '@/lib/baziEngine';
 import { calculateZiWei } from '@/lib/ziweiEngine';
 import { generateDeepReport } from '@/lib/reportGenerator';
 import { ELEMENT_META, type FiveElement } from '@/data/dayMasters';
@@ -24,6 +28,9 @@ import { getInitialLocale, saveLocale, UI_TEXT, type Locale } from '@/lib/i18n';
 import { LifeCurveChart } from './LifeCurveChart';
 import { ZiWeiGrid } from './ZiWeiGrid';
 import { ShareCardCanvas } from './ShareCardCanvas';
+import { ElementRadar } from './ElementRadar';
+import { StarfieldBg } from './StarfieldBg';
+import { CastingRitualOverlay } from './CastingRitualOverlay';
 import { AdSlot } from './AdSlot';
 
 type TabKey = 'overview' | 'bazi' | 'curve' | 'ziwei' | 'report';
@@ -31,16 +38,23 @@ type TabKey = 'overview' | 'bazi' | 'curve' | 'ziwei' | 'report';
 const SAMPLES: { key: 'sample1' | 'sample2' | 'sample3'; input: BirthInput }[] = [
   {
     key: 'sample1',
-    input: { calendar: 'solar', year: 1955, month: 2, day: 24, hour: 19, minute: 15, gender: 'male' },
+    input: { calendar: 'solar', year: 1955, month: 2, day: 24, hour: 19, minute: 15, gender: 'male', focus: 'career' },
   },
   {
     key: 'sample2',
-    input: { calendar: 'solar', year: 1992, month: 8, day: 15, hour: 14, minute: 30, gender: 'female' },
+    input: { calendar: 'solar', year: 1992, month: 8, day: 15, hour: 14, minute: 30, gender: 'female', focus: 'wealth' },
   },
   {
     key: 'sample3',
-    input: { calendar: 'solar', year: 1998, month: 11, day: 6, hour: 9, minute: 20, gender: 'male' },
+    input: { calendar: 'solar', year: 1998, month: 11, day: 6, hour: 9, minute: 20, gender: 'male', focus: 'pivot' },
   },
+];
+
+const FOCUS_OPTIONS: { key: FocusArea; icon: typeof Briefcase; en: string; zh: string }[] = [
+  { key: 'career', icon: Briefcase, en: 'Career', zh: '事業破局' },
+  { key: 'wealth', icon: Coins, en: 'Wealth', zh: '財富時機' },
+  { key: 'love', icon: Heart, en: 'Love', zh: '感情姻緣' },
+  { key: 'pivot', icon: Navigation, en: 'Life Pivot', zh: '人生轉折' },
 ];
 
 function parseQueryInput(): BirthInput | null {
@@ -50,6 +64,9 @@ function parseQueryInput(): BirthInput | null {
   const m = Number(p.get('m'));
   const d = Number(p.get('d'));
   if (!y || !m || !d || y < 1900 || y > 2100) return null;
+  const f = p.get('f');
+  const focus: FocusArea =
+    f === 'wealth' || f === 'love' || f === 'pivot' ? f : 'career';
   return {
     calendar: p.get('cal') === 'lunar' ? 'lunar' : 'solar',
     year: y,
@@ -59,6 +76,7 @@ function parseQueryInput(): BirthInput | null {
     minute: Math.min(59, Math.max(0, Number(p.get('min') ?? 0))),
     gender: p.get('g') === 'female' ? 'female' : 'male',
     isLeapMonth: p.get('leap') === '1',
+    focus,
   };
 }
 
@@ -68,6 +86,7 @@ export const DestinyWorkspace: React.FC = () => {
   const [dateValue, setDateValue] = useState('1994-06-18');
   const [timeValue, setTimeValue] = useState('10:30');
   const [gender, setGender] = useState<'male' | 'female'>('male');
+  const [focus, setFocus] = useState<FocusArea>('career');
   const [isLeapMonth, setIsLeapMonth] = useState(false);
 
   const [activeInput, setActiveInput] = useState<BirthInput | null>({
@@ -78,7 +97,11 @@ export const DestinyWorkspace: React.FC = () => {
     hour: 10,
     minute: 30,
     gender: 'male',
+    focus: 'career',
   });
+  const [pendingInput, setPendingInput] = useState<BirthInput | null>(null);
+  const [isCasting, setIsCasting] = useState(false);
+
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
   const [errorMsg, setErrorMsg] = useState<string>('');
   const [copied, setCopied] = useState(false);
@@ -89,7 +112,6 @@ export const DestinyWorkspace: React.FC = () => {
   const [codeError, setCodeError] = useState(false);
   const [showCodeBox, setShowCodeBox] = useState(false);
 
-  // Sync locale & URL query on mount
   useEffect(() => {
     setLocale(getInitialLocale());
     if (window.localStorage.getItem('tianming_report_unlocked') === '1') {
@@ -98,7 +120,7 @@ export const DestinyWorkspace: React.FC = () => {
 
     const fromUrl = parseQueryInput();
     if (fromUrl) {
-      applyInputAndCompute(fromUrl, false);
+      commitChart(fromUrl, false);
     }
 
     const handler = (e: Event) => {
@@ -127,7 +149,7 @@ export const DestinyWorkspace: React.FC = () => {
     }
   }, [activeInput]);
 
-  function applyInputAndCompute(input: BirthInput, pushUrl = true) {
+  function commitChart(input: BirthInput, pushUrl = true) {
     setErrorMsg('');
     setCalendar(input.calendar);
     setDateValue(
@@ -137,6 +159,7 @@ export const DestinyWorkspace: React.FC = () => {
       `${String(input.hour).padStart(2, '0')}:${String(input.minute).padStart(2, '0')}`
     );
     setGender(input.gender);
+    setFocus(input.focus ?? 'career');
     setIsLeapMonth(Boolean(input.isLeapMonth));
     setActiveInput(input);
     setActiveTab('overview');
@@ -150,14 +173,28 @@ export const DestinyWorkspace: React.FC = () => {
         h: String(input.hour),
         min: String(input.minute),
         g: input.gender,
+        f: input.focus ?? 'career',
         ...(input.isLeapMonth ? { leap: '1' } : {}),
       });
       window.history.replaceState({}, '', `${window.location.pathname}?${qs.toString()}#dashboard`);
       setTimeout(() => {
         document.getElementById('dashboard')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 80);
+      }, 90);
     }
   }
+
+  function triggerRitualAndCompute(input: BirthInput) {
+    setPendingInput(input);
+    setIsCasting(true);
+  }
+
+  const handleRitualComplete = useCallback(() => {
+    setIsCasting(false);
+    if (pendingInput) {
+      commitChart(pendingInput, true);
+      setPendingInput(null);
+    }
+  }, [pendingInput]);
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -177,7 +214,7 @@ export const DestinyWorkspace: React.FC = () => {
       );
       return;
     }
-    applyInputAndCompute({ calendar, year, month, day, hour, minute, gender, isLeapMonth });
+    triggerRitualAndCompute({ calendar, year, month, day, hour, minute, gender, isLeapMonth, focus });
   }
 
   function handleCopyLink() {
@@ -215,13 +252,19 @@ export const DestinyWorkspace: React.FC = () => {
 
   const pillarTitles = [t.pillarYear, t.pillarMonth, t.pillarDay, t.pillarHour];
 
+  const dossierSerial = chartBundle
+    ? `TM-${chartBundle.bazi.pillars[2].ganZhi}-${chartBundle.bazi.birthYear}`
+    : 'TM-2026';
+
   return (
-    <div className="space-y-16">
+    <div className="relative space-y-16">
+      <StarfieldBg />
+      <CastingRitualOverlay visible={isCasting} locale={locale} onComplete={handleRitualComplete} />
+
       {/* Hero + Calculator Section */}
       <section id="calculator" className="relative pt-10 pb-4 sm:pt-16">
-        {/* Decorative spinning astrolabe ring */}
         <div
-          className="pointer-events-none absolute left-1/2 top-0 -z-10 h-[560px] w-[560px] -translate-x-1/2 opacity-[0.07]"
+          className="pointer-events-none absolute left-1/2 top-0 -z-10 h-[560px] w-[560px] -translate-x-1/2 opacity-[0.08]"
           aria-hidden="true"
         >
           <svg viewBox="0 0 400 400" className="h-full w-full animate-spin-slow text-gold">
@@ -234,7 +277,7 @@ export const DestinyWorkspace: React.FC = () => {
 
         <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
           {/* Left Editorial Copy */}
-          <div className="animate-fade-up lg:col-span-6">
+          <div className="animate-fade-up stagger-1 lg:col-span-6">
             <div className="inline-flex items-center gap-2 rounded-full border border-gold/30 bg-gold/10 px-3.5 py-1.5 text-xs font-medium text-gold">
               <ShieldCheck className="h-3.5 w-3.5" />
               <span>{t.heroBadge}</span>
@@ -261,8 +304,8 @@ export const DestinyWorkspace: React.FC = () => {
                   <button
                     key={s.key}
                     type="button"
-                    onClick={() => applyInputAndCompute(s.input)}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-gold/25 bg-ink-elevated/80 px-3.5 py-1.5 text-xs font-medium text-ivory/90 transition hover:border-gold hover:text-gold cursor-pointer"
+                    onClick={() => triggerRitualAndCompute(s.input)}
+                    className="btn-tactile inline-flex items-center gap-1.5 rounded-full border border-gold/25 bg-ink-elevated/80 px-3.5 py-1.5 text-xs font-medium text-ivory/90 hover:border-gold hover:text-gold cursor-pointer"
                   >
                     <Sparkles className="h-3 w-3 text-gold" />
                     {t[s.key]}
@@ -273,11 +316,8 @@ export const DestinyWorkspace: React.FC = () => {
           </div>
 
           {/* Right Calculator Form Card */}
-          <div className="animate-fade-up lg:col-span-6" style={{ animationDelay: '0.1s' }}>
-            <form
-              onSubmit={handleSubmit}
-              className="celestial-card rounded-3xl p-6 sm:p-8"
-            >
+          <div className="animate-fade-up stagger-2 lg:col-span-6">
+            <form onSubmit={handleSubmit} className="celestial-card rounded-3xl p-6 sm:p-8">
               <div className="flex items-start justify-between gap-4 border-b border-gold/15 pb-5">
                 <div>
                   <h2 className="font-serif text-2xl font-semibold text-ivory">{t.formTitle}</h2>
@@ -288,7 +328,7 @@ export const DestinyWorkspace: React.FC = () => {
                 </span>
               </div>
 
-              <div className="mt-6 space-y-5">
+              <div className="mt-5 space-y-4">
                 {/* Calendar Type */}
                 <div className="grid grid-cols-2 gap-2 rounded-xl border border-gold/15 bg-obsidian/80 p-1">
                   {(['solar', 'lunar'] as const).map((cal) => (
@@ -296,7 +336,7 @@ export const DestinyWorkspace: React.FC = () => {
                       key={cal}
                       type="button"
                       onClick={() => setCalendar(cal)}
-                      className={`rounded-lg py-2 text-xs font-semibold transition cursor-pointer ${
+                      className={`btn-tactile rounded-lg py-2 text-xs font-semibold cursor-pointer ${
                         calendar === cal
                           ? 'bg-gold text-obsidian shadow'
                           : 'text-ash hover:text-ivory'
@@ -318,7 +358,7 @@ export const DestinyWorkspace: React.FC = () => {
                       value={dateValue}
                       onChange={(e) => setDateValue(e.target.value)}
                       required
-                      className="mt-2 w-full rounded-xl border border-gold/25 bg-obsidian px-3.5 py-2.5 font-mono text-sm text-ivory focus:border-gold focus:outline-none"
+                      className="mt-1.5 w-full rounded-xl border border-gold/25 bg-obsidian px-3.5 py-2.5 font-mono text-sm text-ivory focus:border-gold focus:outline-none"
                     />
                   </div>
                   <div>
@@ -330,9 +370,8 @@ export const DestinyWorkspace: React.FC = () => {
                       value={timeValue}
                       onChange={(e) => setTimeValue(e.target.value)}
                       required
-                      className="mt-2 w-full rounded-xl border border-gold/25 bg-obsidian px-3.5 py-2.5 font-mono text-sm text-ivory focus:border-gold focus:outline-none"
+                      className="mt-1.5 w-full rounded-xl border border-gold/25 bg-obsidian px-3.5 py-2.5 font-mono text-sm text-ivory focus:border-gold focus:outline-none"
                     />
-                    <p className="mt-1 text-[11px] text-ash/80">{t.birthTimeHint}</p>
                   </div>
                 </div>
 
@@ -341,19 +380,43 @@ export const DestinyWorkspace: React.FC = () => {
                   <label className="block text-xs font-medium uppercase tracking-wider text-ash">
                     {t.gender}
                   </label>
-                  <div className="mt-2 grid grid-cols-2 gap-3">
+                  <div className="mt-1.5 grid grid-cols-2 gap-3">
                     {(['male', 'female'] as const).map((g) => (
                       <button
                         key={g}
                         type="button"
                         onClick={() => setGender(g)}
-                        className={`rounded-xl border py-2.5 text-sm font-medium transition cursor-pointer ${
+                        className={`btn-tactile rounded-xl border py-2 text-sm font-medium cursor-pointer ${
                           gender === g
                             ? 'border-gold bg-gold/15 text-gold-bright'
                             : 'border-gold/15 bg-obsidian/70 text-ash hover:border-gold/35 hover:text-ivory'
                         }`}
                       >
                         {g === 'male' ? t.male : t.female}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Focus Area (Dynamic Reading Lens) */}
+                <div>
+                  <label className="block text-xs font-medium uppercase tracking-wider text-ash">
+                    {locale === 'en' ? 'Primary Reading Focus (2026–2028)' : '本次推演核心焦點（2026–2028 流年）'}
+                  </label>
+                  <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    {FOCUS_OPTIONS.map(({ key, icon: Icon, en, zh }) => (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => setFocus(key)}
+                        className={`btn-tactile flex items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-medium cursor-pointer ${
+                          focus === key
+                            ? 'border-gold bg-gold/15 text-gold-bright'
+                            : 'border-gold/15 bg-obsidian/70 text-ash hover:border-gold/35 hover:text-ivory'
+                        }`}
+                      >
+                        <Icon className="h-3.5 w-3.5" />
+                        <span>{locale === 'en' ? en : zh}</span>
                       </button>
                     ))}
                   </div>
@@ -379,7 +442,7 @@ export const DestinyWorkspace: React.FC = () => {
 
                 <button
                   type="submit"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-gold-bright via-gold to-[#C89B4F] px-5 py-3.5 text-sm font-bold text-obsidian shadow-[0_10px_30px_rgba(216,179,106,0.28)] transition hover:brightness-105 cursor-pointer"
+                  className="btn-tactile inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-gold-bright via-gold to-[#C89B4F] px-5 py-3.5 text-sm font-bold text-obsidian shadow-[0_10px_30px_rgba(216,179,106,0.28)] hover:brightness-105 cursor-pointer"
                 >
                   <Sparkles className="h-4 w-4" />
                   {t.calculateBtn}
@@ -391,7 +454,7 @@ export const DestinyWorkspace: React.FC = () => {
         </div>
       </section>
 
-      {/* Interactive Destiny Dashboard (Visible once calculated) */}
+      {/* Interactive Destiny Dashboard */}
       {chartBundle && (
         <section id="dashboard" className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 animate-fade-up">
           {/* Top Summary Bar */}
@@ -429,7 +492,7 @@ export const DestinyWorkspace: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setActiveTab('report')}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-gold-bright to-gold px-3.5 py-2 text-xs font-bold text-obsidian shadow transition hover:brightness-105 cursor-pointer"
+                    className="btn-tactile inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-gold-bright to-gold px-3.5 py-2 text-xs font-bold text-obsidian shadow hover:brightness-105 cursor-pointer"
                   >
                     <Lock className="h-3.5 w-3.5" />
                     {locale === 'en'
@@ -440,14 +503,14 @@ export const DestinyWorkspace: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleCopyLink}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-gold/30 bg-obsidian/80 px-3.5 py-2 text-xs font-medium text-ivory transition hover:border-gold hover:text-gold cursor-pointer"
+                  className="btn-tactile inline-flex items-center gap-1.5 rounded-xl border border-gold/30 bg-obsidian/80 px-3.5 py-2 text-xs font-medium text-ivory hover:border-gold hover:text-gold cursor-pointer"
                 >
                   {copied ? <Check className="h-3.5 w-3.5 text-wood" /> : <Share2 className="h-3.5 w-3.5" />}
                   {copied ? t.copied : t.copyLinkBtn}
                 </button>
                 <a
                   href="#calculator"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-gold/20 bg-obsidian/60 px-3.5 py-2 text-xs font-medium text-ash transition hover:border-gold/40 hover:text-ivory"
+                  className="btn-tactile inline-flex items-center gap-1.5 rounded-xl border border-gold/20 bg-obsidian/60 px-3.5 py-2 text-xs font-medium text-ash hover:border-gold/40 hover:text-ivory"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   {t.editBirthBtn}
@@ -470,7 +533,7 @@ export const DestinyWorkspace: React.FC = () => {
                   key={key}
                   type="button"
                   onClick={() => setActiveTab(key)}
-                  className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition cursor-pointer ${
+                  className={`btn-tactile inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold cursor-pointer ${
                     activeTab === key
                       ? 'bg-gold text-obsidian shadow'
                       : 'border border-gold/15 bg-obsidian/70 text-ivory/80 hover:border-gold/40 hover:text-gold'
@@ -489,8 +552,36 @@ export const DestinyWorkspace: React.FC = () => {
             {activeTab === 'overview' && (
               <div className="grid gap-6 lg:grid-cols-12">
                 <div className="space-y-6 lg:col-span-8">
+                  {/* 4D Destiny Profile Gauges */}
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 animate-fade-up stagger-1">
+                    {(
+                      [
+                        { key: 'career', en: 'Career Drive', zh: '事業爆發力', val: chartBundle.bazi.dimensions.career, color: '#D8B36A' },
+                        { key: 'wealth', en: 'Wealth Flow', zh: '財富聚攏力', val: chartBundle.bazi.dimensions.wealth, color: '#4AA37A' },
+                        { key: 'love', en: 'Love Harmony', zh: '情感契合度', val: chartBundle.bazi.dimensions.love, color: '#D45542' },
+                        { key: 'mentors', en: 'Noble Support', zh: '貴人助力值', val: chartBundle.bazi.dimensions.mentors, color: '#4E82C4' },
+                      ] as const
+                    ).map((m) => (
+                      <div key={m.key} className="celestial-card rounded-2xl p-4">
+                        <div className="text-[11px] font-medium text-ash">
+                          {locale === 'en' ? m.en : m.zh}
+                        </div>
+                        <div className="mt-1 flex items-baseline justify-between">
+                          <span className="font-mono text-2xl font-bold text-ivory">{m.val}</span>
+                          <span className="font-mono text-[10px] text-ash">/100</span>
+                        </div>
+                        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-obsidian">
+                          <div
+                            className="h-full rounded-full transition-all duration-700"
+                            style={{ width: `${m.val}%`, backgroundColor: m.color }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
                   {/* Day Master Narrative */}
-                  <div className="celestial-card rounded-2xl p-6">
+                  <div className="celestial-card rounded-2xl p-6 animate-fade-up stagger-2">
                     <div className="text-xs font-semibold uppercase tracking-[0.16em] text-gold">
                       {t.dayMasterLabel}
                     </div>
@@ -533,8 +624,8 @@ export const DestinyWorkspace: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Five Elements Distribution */}
-                  <div className="celestial-card rounded-2xl p-6">
+                  {/* Five Elements Pentagon Radar + Distribution */}
+                  <div className="celestial-card rounded-2xl p-6 animate-fade-up stagger-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h3 className="font-serif text-2xl font-semibold text-ivory">
                         {t.fiveElementsTitle}
@@ -544,34 +635,39 @@ export const DestinyWorkspace: React.FC = () => {
                       </span>
                     </div>
 
-                    <div className="mt-5 space-y-3.5">
-                      {(['Wood', 'Fire', 'Earth', 'Metal', 'Water'] as FiveElement[]).map((el) => {
-                        const meta = ELEMENT_META[el];
-                        const pct = chartBundle.bazi.elementsPercent[el];
-                        return (
-                          <div key={el} className="grid grid-cols-12 items-center gap-3">
-                            <div className="col-span-3 flex items-center gap-2 text-sm font-medium text-ivory">
-                              <span
-                                className="h-2.5 w-2.5 rounded-full"
-                                style={{ backgroundColor: meta.color }}
-                              />
-                              <span>{locale === 'en' ? meta.en : meta['zh-TW']}</span>
+                    <div className="mt-5 grid items-center gap-6 md:grid-cols-12">
+                      <div className="md:col-span-5">
+                        <ElementRadar percents={chartBundle.bazi.elementsPercent} locale={locale} />
+                      </div>
+                      <div className="space-y-3.5 md:col-span-7">
+                        {(['Wood', 'Fire', 'Earth', 'Metal', 'Water'] as FiveElement[]).map((el) => {
+                          const meta = ELEMENT_META[el];
+                          const pct = chartBundle.bazi.elementsPercent[el];
+                          return (
+                            <div key={el} className="grid grid-cols-12 items-center gap-3">
+                              <div className="col-span-3 flex items-center gap-2 text-sm font-medium text-ivory">
+                                <span
+                                  className="h-2.5 w-2.5 rounded-full"
+                                  style={{ backgroundColor: meta.color }}
+                                />
+                                <span>{locale === 'en' ? meta.en : meta['zh-TW']}</span>
+                              </div>
+                              <div className="col-span-7 h-2.5 overflow-hidden rounded-full bg-obsidian">
+                                <div
+                                  className="h-full rounded-full transition-all duration-700"
+                                  style={{
+                                    width: `${Math.max(4, pct)}%`,
+                                    backgroundColor: meta.color,
+                                  }}
+                                />
+                              </div>
+                              <div className="col-span-2 text-right font-mono text-xs text-ash">
+                                {pct}%
+                              </div>
                             </div>
-                            <div className="col-span-7 h-2.5 overflow-hidden rounded-full bg-obsidian">
-                              <div
-                                className="h-full rounded-full transition-all duration-700"
-                                style={{
-                                  width: `${Math.max(4, pct)}%`,
-                                  backgroundColor: meta.color,
-                                }}
-                              />
-                            </div>
-                            <div className="col-span-2 text-right font-mono text-xs text-ash">
-                              {pct}%
-                            </div>
-                          </div>
-                        );
-                      })}
+                          );
+                        })}
+                      </div>
                     </div>
 
                     <div className="mt-6 grid gap-3 border-t border-gold/15 pt-5 sm:grid-cols-2">
@@ -617,10 +713,68 @@ export const DestinyWorkspace: React.FC = () => {
                       </div>
                     </div>
                   </div>
+
+                  {/* 2026–2028 Annual Transit Forecast */}
+                  <div className="celestial-card rounded-2xl p-6 animate-fade-up stagger-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-gold">
+                          {locale === 'en' ? 'Dynamic Annual Transits' : '近三年實時流年紅綠燈'}
+                        </div>
+                        <h3 className="mt-1 font-serif text-2xl font-semibold text-ivory">
+                          {locale === 'en' ? '2026–2028 Momentum Window' : '2026–2028 關鍵流年運勢預覽'}
+                        </h3>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('report')}
+                        className="text-xs font-semibold text-gold hover:underline cursor-pointer"
+                      >
+                        {locale === 'en' ? 'Full Action Plan →' : '查看完整流年對策 →'}
+                      </button>
+                    </div>
+
+                    <div className="mt-5 grid gap-4 sm:grid-cols-3">
+                      {chartBundle.bazi.annualTransits.map((tr) => {
+                        const signalColor =
+                          tr.signal === 'green'
+                            ? 'border-wood/40 bg-wood/10 text-wood'
+                            : tr.signal === 'amber'
+                              ? 'border-gold/40 bg-gold/10 text-gold'
+                              : 'border-cinnabar/40 bg-cinnabar/10 text-cinnabar';
+                        return (
+                          <div
+                            key={tr.year}
+                            className="rounded-2xl border border-gold/15 bg-obsidian/80 p-4 flex flex-col justify-between"
+                          >
+                            <div>
+                              <div className="flex items-center justify-between">
+                                <span className="font-mono text-lg font-bold text-ivory">
+                                  {tr.year} <span className="text-gold">{tr.ganZhi}</span>
+                                </span>
+                                <span className={`rounded-full border px-2 py-0.5 font-mono text-[11px] font-semibold ${signalColor}`}>
+                                  {tr.score}
+                                </span>
+                              </div>
+                              <div className="mt-1 text-[11px] text-gold/85">
+                                {tr.relationTag[locale]}
+                              </div>
+                              <div className="mt-2 font-serif text-base font-semibold text-ivory">
+                                {tr.headline[locale]}
+                              </div>
+                              <p className="mt-2 text-xs leading-relaxed text-ash">
+                                {tr.guidance[locale]}
+                              </p>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
 
                 {/* Right Column: Shareable 9:16 Card */}
-                <div className="lg:col-span-4">
+                <div className="lg:col-span-4 animate-fade-up stagger-2">
                   <ShareCardCanvas
                     bazi={chartBundle.bazi}
                     ziwei={chartBundle.ziwei}
@@ -632,7 +786,7 @@ export const DestinyWorkspace: React.FC = () => {
 
             {/* TAB 2: BAZI FOUR PILLARS */}
             {activeTab === 'bazi' && (
-              <div className="space-y-6">
+              <div className="space-y-6 animate-fade-up">
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   {chartBundle.bazi.pillars.map((pillar, idx) => {
                     const stemMeta = ELEMENT_META[pillar.stemElement];
@@ -654,7 +808,6 @@ export const DestinyWorkspace: React.FC = () => {
                           </span>
                         </div>
 
-                        {/* Stem & Branch Big Glyphs */}
                         <div className="my-5 flex flex-col items-center gap-2">
                           <div className="flex items-baseline gap-2">
                             <span
@@ -745,6 +898,7 @@ export const DestinyWorkspace: React.FC = () => {
               <LifeCurveChart
                 cycles={chartBundle.bazi.luckCycles}
                 peakCycle={chartBundle.bazi.peakCycle}
+                currentAge={chartBundle.bazi.currentAge}
                 locale={locale}
               />
             )}
@@ -754,33 +908,55 @@ export const DestinyWorkspace: React.FC = () => {
               <ZiWeiGrid chart={chartBundle.ziwei} locale={locale} />
             )}
 
-            {/* TAB 5: DEEP REPORT & MONETIZATION */}
+            {/* TAB 5: DEEP REPORT & HARDCOVER DOSSIER */}
             {activeTab === 'report' && (
-              <div className="space-y-6">
-                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-                  <div>
-                    <h3 className="font-serif text-3xl font-semibold text-ivory">{t.reportTitle}</h3>
-                    <p className="mt-1 text-sm text-ash">{t.reportSubtitle}</p>
-                  </div>
-                  {isUnlocked && (
-                    <div className="flex items-center gap-3 no-print">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-wood/40 bg-wood/15 px-3 py-1 text-xs font-semibold text-wood">
-                        <Unlock className="h-3.5 w-3.5" />
-                        {t.unlockedBadge}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => window.print()}
-                        className="inline-flex items-center gap-2 rounded-xl bg-gold px-4 py-2 text-xs font-bold text-obsidian transition hover:bg-gold-bright cursor-pointer"
-                      >
-                        <Printer className="h-4 w-4" />
-                        {t.printPdfBtn}
-                      </button>
+              <div className="space-y-6 animate-fade-up">
+                {/* Hardcover Collector Dossier Masthead with Cinnabar Seal */}
+                <div className="celestial-card rounded-3xl p-6 sm:p-8">
+                  <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
+                    <div>
+                      <div className="flex items-center gap-2.5 text-xs font-mono text-gold">
+                        <span>ARCHIVE {dossierSerial}</span>
+                        <span>·</span>
+                        <span>{chartBundle.bazi.solarDateStr}</span>
+                      </div>
+                      <h3 className="mt-2 font-serif text-3xl font-semibold text-ivory sm:text-4xl print-text-dark">
+                        {t.reportTitle}
+                      </h3>
+                      <p className="mt-1.5 text-sm text-ash">{t.reportSubtitle}</p>
                     </div>
-                  )}
+
+                    <div className="flex items-center gap-4">
+                      {/* Classical Cinnabar Seal */}
+                      <div
+                        className="cinnabar-seal flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-md text-xs font-bold leading-tight tracking-widest"
+                        aria-label="TianMing Archival Seal"
+                      >
+                        <span>天命</span>
+                        <span>鑑藏</span>
+                      </div>
+
+                      {isUnlocked && (
+                        <div className="flex flex-col gap-2 no-print">
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-wood/40 bg-wood/15 px-3 py-1 text-xs font-semibold text-wood">
+                            <Unlock className="h-3.5 w-3.5" />
+                            {t.unlockedBadge}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => window.print()}
+                            className="btn-tactile inline-flex items-center justify-center gap-2 rounded-xl bg-gold px-4 py-2 text-xs font-bold text-obsidian hover:bg-gold-bright cursor-pointer"
+                          >
+                            <Printer className="h-4 w-4" />
+                            {t.printPdfBtn}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
 
-                {/* Prominent Unlock Conversion Box (Placed right at top of Deep Report so it's unmissable) */}
+                {/* Prominent Unlock Conversion Box */}
                 {!isUnlocked && (
                   <div className="celestial-card rounded-3xl border-gold/50 bg-gradient-to-br from-ink-elevated via-ink to-obsidian p-6 sm:p-8 shadow-[0_0_35px_rgba(216,179,106,0.14)] no-print">
                     <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
@@ -793,6 +969,16 @@ export const DestinyWorkspace: React.FC = () => {
                           {t.unlockBtn}
                         </h4>
                         <p className="mt-2 text-sm text-ash">{t.earlyAccessNote}</p>
+                        <div className="mt-4 flex flex-wrap gap-2 text-[11px] text-ivory/85">
+                          {(locale === 'en'
+                            ? ['2026–2028 Annual Transits', 'Bespoke Focus Playbook', '80-Year Decade Roadmap', 'Printable Hardcover PDF']
+                            : ['2026–2028 連續三年流年詳批', '所選焦點專屬對策', '80 年八步大運逐期拆解', '典藏篆印白底 PDF 匯出']
+                          ).map((pill) => (
+                            <span key={pill} className="rounded-full border border-gold/25 bg-obsidian/80 px-3 py-1">
+                              ✦ {pill}
+                            </span>
+                          ))}
+                        </div>
                       </div>
 
                       <div className="flex flex-col items-start gap-3 sm:items-end">
@@ -807,7 +993,7 @@ export const DestinyWorkspace: React.FC = () => {
                         <button
                           type="button"
                           onClick={handleUnlockCta}
-                          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-gold-bright to-gold px-6 py-3 text-sm font-bold text-obsidian shadow-lg transition hover:brightness-105 cursor-pointer"
+                          className="btn-tactile inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-gold-bright to-gold px-6 py-3 text-sm font-bold text-obsidian shadow-lg hover:brightness-105 cursor-pointer"
                         >
                           <Unlock className="h-4 w-4" />
                           {t.unlockBtn}
@@ -840,7 +1026,7 @@ export const DestinyWorkspace: React.FC = () => {
                         />
                         <button
                           type="submit"
-                          className="rounded-xl border border-gold bg-gold/20 px-6 py-2.5 text-sm font-semibold text-gold-bright transition hover:bg-gold hover:text-obsidian cursor-pointer"
+                          className="btn-tactile rounded-xl border border-gold bg-gold/20 px-6 py-2.5 text-sm font-semibold text-gold-bright hover:bg-gold hover:text-obsidian cursor-pointer"
                         >
                           {t.applyCodeBtn}
                         </button>

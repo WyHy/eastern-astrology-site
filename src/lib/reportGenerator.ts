@@ -1,4 +1,4 @@
-import type { BaZiChartResult } from './baziEngine';
+import type { BaZiChartResult, FocusArea } from './baziEngine';
 import type { ZiWeiChartResult } from './ziweiEngine';
 import { ELEMENT_META, type BilingualText } from '@/data/dayMasters';
 
@@ -10,6 +10,13 @@ export interface ReportChapter {
   paragraphs: { en: string[]; 'zh-TW': string[] };
   highlights: { en: string[]; 'zh-TW': string[] };
 }
+
+const FOCUS_TITLE: Record<FocusArea, BilingualText> = {
+  career: { en: 'Career Breakthrough & Authority Strategy', 'zh-TW': '事業破局與職涯躍升戰略' },
+  wealth: { en: 'Wealth Timing & Asset Leverage Playbook', 'zh-TW': '財富時機與資產槓桿指南' },
+  love: { en: 'Love Polarity & Partnership Blueprint', 'zh-TW': '感情姻緣與伴侶合拍密碼' },
+  pivot: { en: 'Life Pivot & Reinvention Timing Map', 'zh-TW': '人生轉折與賽道重塑藍圖' },
+};
 
 export function generateDeepReport(
   bazi: BaZiChartResult,
@@ -36,6 +43,11 @@ export function generateDeepReport(
     '命宮無主星（空宮）代表極高的可塑性與環境適應力，善於吸收外在環境與貴人的格局，選對圈子即能成就非凡。';
 
   const peak = bazi.peakCycle;
+  const bestYear = bazi.annualTransits.reduce(
+    (best, cur) => (cur.score > best.score ? cur : best),
+    bazi.annualTransits[0]
+  );
+
   const strengthTextEn =
     bazi.strength === 'strong'
       ? 'Strong Self-Element — you possess abundant internal drive and thrive when channeling energy outward into creation, wealth, and structured challenges.'
@@ -75,31 +87,30 @@ export function generateDeepReport(
       },
     },
     {
-      id: 'career-wealth',
+      id: 'focus-action',
       locked: true,
-      badge: { en: 'Chapter II · Deep Dossier', 'zh-TW': '第二章・深度命書' },
-      title: {
-        en: 'Career Architecture & Wealth Windows',
-        'zh-TW': '事業格局與財富爆發窗口',
-      },
+      badge: { en: 'Chapter II · Bespoke Focus Chapter', 'zh-TW': '第二章・專屬焦點深度解讀' },
+      title: FOCUS_TITLE[bazi.focus],
       paragraphs: {
         en: [
-          `Your strongest wealth and leverage arenas align with ${favMeta1.en} and ${favMeta2.en} industries: ${favMeta1.industries.en}. Rather than competing through brute force in misaligned environments, structure your career around domains that naturally replenish your Useful Gods.`,
-          `Your highest-affinity 10-year cycle arrives between ages ${peak.startAge} and ${peak.endAge} (${peak.startYear}–${peak.endYear}, Pillar ${peak.ganZhi}, Harmony Index ${peak.score}/100). Treat the years immediately preceding ${peak.startYear} as your launchpad for building intellectual property, network capital, and scalable ownership.`,
+          `Tailored specifically to your selected focus (${FOCUS_TITLE[bazi.focus].en}): your strongest leverage comes from activating ${favMeta1.en} and ${favMeta2.en} arenas (${favMeta1.industries.en}).`,
+          `Across the 2026–2028 transit window, ${bestYear.year} (${bestYear.ganZhi} · ${bestYear.animal.en}) stands out as your highest-momentum year (Index ${bestYear.score}/100 — ${bestYear.relationTag.en}). ${bestYear.guidance.en}`,
+          `At your current age (${bazi.currentAge}), align your near-term bets toward your peak 10-year cycle (${peak.startYear}–${peak.endYear}, Ages ${peak.startAge}–${peak.endAge}, Pillar ${peak.ganZhi}).`,
         ],
         'zh-TW': [
-          `您的原局核心喜用神為「${favMeta1['zh-TW']}」與「${favMeta2['zh-TW']}」，最具財富槓桿與事半功倍效應的產業方向包括：${favMeta1.industries['zh-TW']}。與其在消耗能量的賽道硬撐，不如主動向喜用五行靠攏。`,
-          `縱觀 80 年大運曲線，您最具突破爆發力的黃金十年落在 ${peak.startAge}–${peak.endAge} 歲（${peak.startYear}–${peak.endYear} 年，${peak.ganZhi}大運，運勢指數 ${peak.score}/100）。建議在 ${peak.startYear} 年前完成核心技能、作品與人脈的底層積累，屆時順勢放大收割。`,
+          `針對您本次特別選定的核心課題【${FOCUS_TITLE[bazi.focus]['zh-TW']}】：您的原局核心喜用神為「${favMeta1['zh-TW']}」與「${favMeta2['zh-TW']}」，最具槓桿效應的切入方向為：${favMeta1.industries['zh-TW']}。`,
+          `綜觀 2026–2028 連續三年流年，${bestYear.year} 年（${bestYear.animal['zh-TW']}，能量指數 ${bestYear.score}/100，${bestYear.relationTag['zh-TW']}）是您的關鍵突破年。${bestYear.guidance['zh-TW']}`,
+          `結合您目前 ${bazi.currentAge} 歲的人生座標，建議將中期資源向黃金高峰十年（${peak.startYear}–${peak.endYear} 年，${peak.startAge}–${peak.endAge} 歲，${peak.ganZhi}大運）提前卡位。`,
         ],
       },
       highlights: {
         en: [
           ...dm.careerPaths.en,
-          `Peak Expansion Window: ${peak.startYear}–${peak.endYear} (Ages ${peak.startAge}–${peak.endAge})`,
+          `Standout Near-Term Year: ${bestYear.year} (${bestYear.ganZhi} · ${bestYear.score}/100)`,
         ],
         'zh-TW': [
           ...dm.careerPaths['zh-TW'],
-          `黃金發力十年：${peak.startYear}–${peak.endYear} 年（${peak.startAge}–${peak.endAge} 歲）`,
+          `近三年最強發力年：${bestYear.year} ${bestYear.ganZhi}年（${bestYear.score}分）`,
         ],
       },
     },
@@ -153,11 +164,11 @@ export function generateDeepReport(
       highlights: {
         en: [
           `Total Cycles Mapped: ${bazi.luckCycles.length} Decades`,
-          `Primary Growth Principle: ${dm.growthAdvice.en}`,
+          `Peak Expansion Window: ${peak.startYear}–${peak.endYear} (Ages ${peak.startAge}–${peak.endAge})`,
         ],
         'zh-TW': [
           `完整涵蓋：${bazi.luckCycles.length} 步大運（80 年走勢）`,
-          `核心進階心法：${dm.growthAdvice['zh-TW']}`,
+          `黃金高峰十年：${peak.startYear}–${peak.endYear} 年（${peak.startAge}–${peak.endAge} 歲）`,
         ],
       },
     },
@@ -186,7 +197,7 @@ export function generateDeepReport(
           `Priority Industries: ${favMeta1.industries.en}`,
         ],
         'zh-TW': [
-          `開運色系：${favMeta1.colorsLucky['zh-TW']}`,
+          `開運色系：${favMeta1['zh-TW']}（${favMeta1.colorsLucky['zh-TW']}）`,
           `有利方位：${favMeta1.directions['zh-TW']}`,
           `順勢產業：${favMeta1.industries['zh-TW']}`,
         ],
