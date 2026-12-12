@@ -1,41 +1,58 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import TriText from '@/components/TriText.astro';
 ---
 
 <BaseLayout
-  title="About & Classical Methodology | TianMing Eastern Astrology"
-  description="How TianMing computes deterministic BaZi Four Pillars, Zi Wei Dou Shu 12-Palace star maps, and 80-year Luck Cycles locally in your browser."
+  title="About & Classical Methodology | BaziMap Eastern Astrology"
+  description="How BaziMap computes deterministic BaZi Four Pillars, True Solar Time, Zi Wei Dou Shu 12-Palace star maps, and 80-year K-Line cycles locally in your browser."
   canonicalPath="/about"
 >
-  <article class="mx-auto max-w-3xl px-4 py-14 sm:px-6 lg:px-8 space-y-8">
+  <article class="mx-auto max-w-3xl px-4 py-14 sm:px-6 lg:px-8 space-y-8 animate-fade-up">
     <div>
       <div class="text-xs font-semibold uppercase tracking-[0.18em] text-gold">
-        About &amp; Methodology · 排盤原理與方法論
+        <TriText en="About & Methodology" tw="關於與排盤原理" />
       </div>
       <h1 class="mt-2 font-serif text-4xl font-semibold text-ivory sm:text-5xl">
-        Classical Precision, Modern Clarity
+        <TriText en="Classical Precision, Modern Clarity" tw="古典精準演算法，現代清晰視覺" />
       </h1>
     </div>
 
-    <section class="celestial-card rounded-2xl p-6 sm:p-8 space-y-4 text-sm leading-relaxed text-ivory/85">
-      <h2 class="font-serif text-2xl font-semibold text-ivory">1. Deterministic Local Calculation</h2>
+    <section class="celestial-card rounded-2xl p-6 sm:p-8 space-y-5 text-sm leading-relaxed text-ivory/85">
+      <h2 class="font-serif text-2xl font-semibold text-ivory">
+        <TriText en="1. Deterministic Local Calculation" tw="一、100% 瀏覽器本地確定性排盤" />
+      </h2>
       <p>
-        TianMing runs two open, deterministic classical engines directly inside your browser:
-        <strong class="text-gold">lunar-javascript</strong> for astronomical Solar Terms (節氣), Four Pillars (四柱八字), Hidden Stems (地支藏干), Ten Gods (十神), and 10-Year Luck Pillars (大運); and
-        <strong class="text-gold">iztro</strong> for traditional Zi Wei Dou Shu (紫微斗數) 12-Palace star placement, brightness, and Four Transformations (四化).
+        <TriText
+          en="BaziMap runs two open, deterministic classical engines directly inside your browser: lunar-javascript for astronomical Solar Terms, Four Pillars (BaZi), Hidden Stems, Ten Gods, Shen Sha stars, and 10-Year Luck Pillars; and iztro for traditional Zi Wei Dou Shu 12-Palace star placement, Four Transformations, and 2026 annual transit overlays."
+          tw="天命觀象（BaziMap）在您的瀏覽器本地直接運行兩大開源確定性古典引擎：lunar-javascript 負責精準天文節氣交節、四柱八字、地支藏干、十神、經典神煞與大運流年；iztro 負責紫微斗數十二宮安星、四化飛星與 2026 流年疊盤。"
+        />
       </p>
       <p>
-        Because every calculation executes locally on your device, chart results are instantaneous, reproducible, and completely private.
+        <TriText
+          en="Because every calculation executes locally on your device with optional True Solar Time longitude calibration, chart results are instantaneous, reproducible, and completely private."
+          tw="所有排盤與全球主要城市「真太陽時」經度校準均在本地設備執行，毫秒級出盤、結果可重複驗證，且您的出生資料絕不上傳任何伺服器。"
+        />
       </p>
 
-      <h2 class="pt-4 font-serif text-2xl font-semibold text-ivory">2. Five Elements &amp; Life Fortune Curve</h2>
+      <h2 class="pt-4 font-serif text-2xl font-semibold text-ivory">
+        <TriText en="2. Five Elements, Seasonal Tiao Hou & 80-Year K-Line" tw="二、五行權重、四季調候與 80 年人生 K 線" />
+      </h2>
       <p>
-        In classical BaZi, the Month Earthly Branch (月令) commands seasonal elemental dominance. Our Five Elements engine weights stems, branches, and hidden stems accordingly to estimate Day Master strength and Useful Gods (喜用神), then scores each 10-year Luck Pillar to chart your 80-year momentum curve.
+        <TriText
+          en="In classical BaZi, the Month Earthly Branch commands seasonal elemental dominance. Our engine weights stems, branches, and hidden stems accordingly to estimate Day Master strength, Useful Gods, and Seasonal Conditioning (Tiao Hou), then evaluates both 10-year Luck Pillars and 80 yearly Stem-Branch transits."
+          tw="依據傳統命理「月令提綱」法則，系統對天干、地支與藏干進行季節權重加權，推演身強弱、喜用神與四季寒暖燥濕調候方向，並逐年計算 1–80 歲大運與流年能量起伏。"
+        />
       </p>
 
-      <h2 class="pt-4 font-serif text-2xl font-semibold text-ivory">3. Cultural &amp; Self-Reflection Purpose</h2>
+      <h2 class="pt-4 font-serif text-2xl font-semibold text-ivory">
+        <TriText en="3. Cultural & Self-Reflection Purpose" tw="三、文化探索與自我反思定位" />
+      </h2>
       <p>
-        Eastern astrology is a millennia-old symbolic framework for reflection, timing awareness, and understanding personal tendencies. We present it cleanly without superstition, fear-mongering, or dark patterns.
+        <TriText
+          en="Eastern astrology is a millennia-old symbolic framework for reflection, timing awareness, and understanding personal tendencies. We present it cleanly without superstition, fear-mongering, or dark patterns."
+          tw="東方命理是流傳千年的符號系統與時間節律哲學，旨在協助自我覺察、理解性格張力與順勢規劃。我們堅持理性、美學與無恐嚇行銷的呈現方式。"
+        />
       </p>
     </section>
   </article>

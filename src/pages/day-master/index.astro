@@ -1,33 +1,37 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import TriText from '@/components/TriText.astro';
 import { DAY_MASTERS, ELEMENT_META } from '@/data/dayMasters';
 ---
 
 <BaseLayout
-  title="10 Day Masters Encyclopedia (BaZi Heavenly Stems) | TianMing"
-  description="Complete bilingual guide to all 10 BaZi Day Masters (Jia Wood to Gui Water): archetypes, strengths, career paths, relationships, and classical growth wisdom."
+  title="10 Day Masters Encyclopedia (BaZi Heavenly Stems) | BaziMap"
+  description="Complete trilingual guide to all 10 BaZi Day Masters (Jia Wood to Gui Water): archetypes, strengths, career paths, relationships, and classical growth wisdom."
   canonicalPath="/day-master"
 >
-  <section class="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+  <section class="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 animate-fade-up">
     <div class="max-w-3xl">
       <div class="text-xs font-semibold uppercase tracking-[0.18em] text-gold">
-        BaZi Encyclopedia · 十天干日主百科
+        <TriText en="BaZi Encyclopedia" tw="十天干日主百科" />
       </div>
       <h1 class="mt-3 font-serif text-4xl font-semibold text-ivory sm:text-5xl">
-        The 10 Day Masters of Eastern Astrology
+        <TriText en="The 10 Day Masters of Eastern Astrology" tw="東方命理・十天干日主原型全書" />
       </h1>
       <p class="mt-4 text-base leading-relaxed text-ash">
-        In Four Pillars of Destiny (BaZi / 八字), your Day Stem — known as your <strong class="text-ivory">Day Master (日主)</strong> — reveals your core elemental nature, strategic instincts, and relational style. Explore all ten archetypes below or cast your free chart to discover yours.
+        <TriText
+          en="In Four Pillars of Destiny (BaZi), your Day Stem—known as your Day Master—reveals your core elemental nature, strategic instincts, and relational style. Explore all ten archetypes below or cast your free chart to discover yours."
+          tw="在四柱八字中，出生日的天干即為您的「日主（元神）」，揭示了您最底層的五行氣質、人生策略與情感風格。瀏覽下方十大原型，或立即免費排盤找出您的專屬日主。"
+        />
       </p>
       <a
         href="/#calculator"
-        class="mt-6 inline-flex items-center gap-2 rounded-xl bg-gold px-5 py-2.5 text-sm font-bold text-obsidian transition hover:bg-gold-bright"
+        class="btn-tactile mt-6 inline-flex items-center gap-2 rounded-xl bg-gold px-5 py-2.5 text-sm font-bold text-obsidian transition hover:bg-gold-bright"
       >
-        Calculate My Day Master Free →
+        <TriText en="Calculate My Day Master Free →" tw="免費排盤查詢我的日主 →" />
       </a>
     </div>
 
-    <div class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-2">
+    <div class="mt-12 grid gap-5 sm:grid-cols-2">
       {DAY_MASTERS.map((dm) => {
         const meta = ELEMENT_META[dm.element];
         return (
@@ -42,17 +46,15 @@ import { DAY_MASTERS, ELEMENT_META } from '@/data/dayMasters';
               {dm.symbol}
             </div>
             <div class="flex-1">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="text-xs font-semibold uppercase tracking-wider text-gold">
-                  {dm.name.en}
-                </span>
-                <span class="text-xs text-ash">· {dm.name['zh-TW']}</span>
+              <div class="text-xs font-semibold uppercase tracking-wider text-gold">
+                <TriText en={dm.name.en} tw={dm.name['zh-TW']} />
               </div>
               <h2 class="mt-1 font-serif text-2xl font-semibold text-ivory group-hover:text-gold transition">
-                {dm.archetype.en} <span class="text-base font-normal text-ash">/ {dm.archetype['zh-TW']}</span>
+                <TriText en={dm.archetype.en} tw={dm.archetype['zh-TW']} />
               </h2>
-              <p class="mt-2 text-sm leading-relaxed text-ash">{dm.tagline.en}</p>
-              <p class="mt-1 text-xs leading-relaxed text-ash/80">{dm.tagline['zh-TW']}</p>
+              <p class="mt-2 text-sm leading-relaxed text-ash">
+                <TriText en={dm.tagline.en} tw={dm.tagline['zh-TW']} />
+              </p>
             </div>
           </a>
         );

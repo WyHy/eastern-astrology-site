@@ -1,0 +1,14 @@
+---
+import { toSimplified } from '@/lib/i18n';
+
+interface Props {
+  en: string;
+  tw: string;
+  cn?: string;
+}
+
+const { en, tw, cn } = Astro.props;
+const simplified = cn ?? toSimplified(tw);
+---
+
+<span data-i18n="en">{en}</span><span data-i18n="zh-TW">{tw}</span><span data-i18n="zh-CN">{simplified}</span>

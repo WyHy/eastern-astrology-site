@@ -1,6 +1,7 @@
 ---
 import '@/styles/global.css';
 import { ANALYTICS_CONFIG } from '@/config/analytics';
+import TriText from '@/components/TriText.astro';
 
 interface Props {
   title: string;
@@ -14,13 +15,30 @@ const canonicalUrl = `${siteUrl}${canonicalPath}`;
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonicalUrl} />
+
+    <!-- Apply saved locale before first paint to prevent mixed-language flash -->
+    <script is:inline>
+      (function () {
+        var params = new URLSearchParams(window.location.search);
+        var p = params.get('lang');
+        var loc = (p === 'en' || p === 'zh-TW' || p === 'zh-CN') ? p : localStorage.getItem('tianming_locale');
+        if (loc !== 'en' && loc !== 'zh-TW' && loc !== 'zh-CN') {
+          var nav = (navigator.language || '').toLowerCase();
+          if (nav === 'zh-cn' || nav === 'zh-sg' || nav.indexOf('hans') !== -1) loc = 'zh-CN';
+          else if (nav.indexOf('zh') === 0) loc = 'zh-TW';
+          else loc = 'en';
+        }
+        document.documentElement.setAttribute('data-lang', loc);
+        document.documentElement.lang = loc;
+      })();
+    </script>
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
@@ -73,29 +91,11 @@ const canonicalUrl = `${siteUrl}${canonicalPath}`;
         </script>
       </>
     )}
-
-    <script
-      type="application/ld+json"
-      set:html={JSON.stringify({
-        '@context': 'https://schema.org',
-        '@type': 'WebApplication',
-        name: 'BaziMap · TianMing Eastern Astrology Observatory',
-        description:
-          'Free deterministic BaZi (Four Pillars of Destiny), Zi Wei Dou Shu 12-Palace star chart, 80-Year Life Fortune K-Line, Compatibility & Daily I-Ching Oracle.',
-        applicationCategory: 'LifestyleApplication',
-        operatingSystem: 'Web',
-        offers: {
-          '@type': 'Offer',
-          price: '0',
-          priceCurrency: 'USD',
-        },
-      })}
-    />
   </head>
   <body class="text-ivory antialiased selection:bg-gold/30">
     <div class="noise-overlay" aria-hidden="true"></div>
 
-    <!-- Global Navigation -->
+    <!-- Global Navigation (100% Pure Single-Language per Active Locale) -->
     <header
       class="sticky top-0 z-30 border-b border-gold/15 bg-obsidian/85 backdrop-blur-md no-print"
     >
@@ -112,23 +112,33 @@ const canonicalUrl = `${siteUrl}${canonicalPath}`;
           </div>
           <div class="leading-tight">
             <div class="font-serif text-xl font-semibold tracking-wide text-ivory">
-              BaziMap <span class="text-gold/80 font-normal text-base">天命</span>
+              <TriText en="BaziMap" tw="天命觀象" cn="天命观象" />
             </div>
             <div class="text-[10px] uppercase tracking-[0.18em] text-ash">
-              BaZi · Zi Wei · K-Line
+              <TriText en="BaZi · Zi Wei · K-Line" tw="八字 · 紫微 · 人生K線" cn="八字 · 紫微 · 人生K线" />
             </div>
           </div>
         </a>
 
         <nav class="hidden items-center gap-6 text-sm text-ivory/80 lg:flex">
-          <a href="/#calculator" class="transition hover:text-gold">Calculator / 排盤</a>
-          <a href="/compatibility" class="transition hover:text-gold">Compatibility / 雙人合盤</a>
-          <a href="/daily" class="transition hover:text-gold">Daily Oracle / 每日一卦</a>
-          <a href="/day-master" class="transition hover:text-gold">10 Day Masters / 日主百科</a>
-          <a href="/about" class="transition hover:text-gold">Methodology</a>
+          <a href="/#calculator" class="transition hover:text-gold">
+            <TriText en="Calculator" tw="免費排盤" cn="免费排盘" />
+          </a>
+          <a href="/compatibility" class="transition hover:text-gold">
+            <TriText en="Compatibility" tw="雙人合盤" cn="双人合盘" />
+          </a>
+          <a href="/daily" class="transition hover:text-gold">
+            <TriText en="Daily Oracle" tw="每日一卦" cn="每日一卦" />
+          </a>
+          <a href="/day-master" class="transition hover:text-gold">
+            <TriText en="10 Day Masters" tw="日主百科" cn="日主百科" />
+          </a>
+          <a href="/about" class="transition hover:text-gold">
+            <TriText en="Methodology" tw="排盤原理" cn="排盘原理" />
+          </a>
         </nav>
 
-        <!-- Trilingual Switcher (EN / 繁 / 简) -->
+        <!-- Trilingual Switcher (EN / 繁中 / 简中) -->
         <div
           id="global-lang-group"
           class="inline-flex items-center rounded-full border border-gold/25 bg-ink-elevated/90 p-0.5 text-[11px] font-medium"
@@ -161,10 +171,11 @@ const canonicalUrl = `${siteUrl}${canonicalPath}`;
 
       <!-- Mobile Quick Links Bar -->
       <div class="flex items-center gap-4 overflow-x-auto border-t border-gold/10 px-4 py-2 text-xs text-ivory/80 lg:hidden">
-        <a href="/#calculator" class="shrink-0 hover:text-gold">排盤</a>
-        <a href="/compatibility" class="shrink-0 hover:text-gold">雙人合盤</a>
-        <a href="/daily" class="shrink-0 hover:text-gold">每日一卦</a>
-        <a href="/day-master" class="shrink-0 hover:text-gold">日主百科</a>
+        <a href="/#calculator" class="shrink-0 hover:text-gold"><TriText en="Calculator" tw="免費排盤" cn="免费排盘" /></a>
+        <a href="/compatibility" class="shrink-0 hover:text-gold"><TriText en="Compatibility" tw="雙人合盤" cn="双人合盘" /></a>
+        <a href="/daily" class="shrink-0 hover:text-gold"><TriText en="Daily Oracle" tw="每日一卦" cn="每日一卦" /></a>
+        <a href="/day-master" class="shrink-0 hover:text-gold"><TriText en="Day Masters" tw="日主百科" cn="日主百科" /></a>
+        <a href="/about" class="shrink-0 hover:text-gold"><TriText en="Methodology" tw="排盤原理" cn="排盘原理" /></a>
       </div>
     </header>
 
@@ -172,40 +183,61 @@ const canonicalUrl = `${siteUrl}${canonicalPath}`;
       <slot />
     </main>
 
-    <!-- Footer -->
+    <!-- Footer (100% Pure Single-Language per Active Locale) -->
     <footer class="mt-20 border-t border-gold/15 bg-obsidian/90 no-print">
       <div class="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div class="grid gap-8 md:grid-cols-3">
           <div>
             <div class="font-serif text-xl font-semibold text-ivory">
-              BaziMap <span class="text-gold/80 text-base font-normal">天命觀象</span>
+              <TriText en="BaziMap Observatory" tw="天命觀象" cn="天命观象" />
             </div>
             <p class="mt-2 text-xs leading-relaxed text-ash max-w-sm">
-              Deterministic Eastern Astrology computed 100% inside your browser using classical solar terms, True Solar Time calibration, Four Pillars (BaZi), and Zi Wei Dou Shu star positioning.
+              <TriText
+                en="Deterministic Eastern Astrology computed 100% inside your browser using classical solar terms, True Solar Time calibration, Four Pillars (BaZi), and Zi Wei Dou Shu star positioning."
+                tw="100% 瀏覽器本地確定性排盤引擎：依據天文節氣交節、真太陽時校準、四柱八字與紫微斗數古典安星法則，隱私絕不上傳伺服器。"
+                cn="100% 浏览器本地确定性排盘引擎：依据天文节气交节、真太阳时校准、四柱八字与紫微斗数古典安星法则，隐私绝不上传服务器。"
+              />
             </p>
           </div>
           <div>
-            <div class="text-xs font-semibold uppercase tracking-[0.16em] text-gold">Explore</div>
+            <div class="text-xs font-semibold uppercase tracking-[0.16em] text-gold">
+              <TriText en="Explore" tw="核心功能" cn="核心功能" />
+            </div>
             <ul class="mt-3 space-y-2 text-sm text-ash">
-              <li><a href="/#calculator" class="hover:text-ivory transition">Free BaZi &amp; Zi Wei Calculator</a></li>
-              <li><a href="/compatibility" class="hover:text-ivory transition">Dual BaZi Compatibility (雙人合盤)</a></li>
-              <li><a href="/daily" class="hover:text-ivory transition">Daily Almanac &amp; I-Ching Oracle</a></li>
-              <li><a href="/day-master" class="hover:text-ivory transition">10 Day Masters Encyclopedia</a></li>
+              <li><a href="/#calculator" class="hover:text-ivory transition"><TriText en="Free BaZi & Zi Wei Calculator" tw="免費八字與紫微排盤" cn="免费八字与紫微排盘" /></a></li>
+              <li><a href="/compatibility" class="hover:text-ivory transition"><TriText en="Dual BaZi Compatibility" tw="雙人八字合盤測試" cn="双人八字合盘测试" /></a></li>
+              <li><a href="/daily" class="hover:text-ivory transition"><TriText en="Daily Almanac & I-Ching Oracle" tw="今日黃曆與易經每日一卦" cn="今日黄历与易经每日一卦" /></a></li>
+              <li><a href="/day-master" class="hover:text-ivory transition"><TriText en="10 Day Masters Encyclopedia" tw="十天干日主百科" cn="十天干日主百科" /></a></li>
             </ul>
           </div>
           <div>
-            <div class="text-xs font-semibold uppercase tracking-[0.16em] text-gold">Trust &amp; Legal</div>
+            <div class="text-xs font-semibold uppercase tracking-[0.16em] text-gold">
+              <TriText en="Trust & Legal" tw="隱私與合規" cn="隐私与合规" />
+            </div>
             <ul class="mt-3 space-y-2 text-sm text-ash">
-              <li><a href="/about" class="hover:text-ivory transition">Classical Methodology</a></li>
-              <li><a href="/privacy" class="hover:text-ivory transition">Privacy Policy (Zero-Upload)</a></li>
-              <li><a href="/terms" class="hover:text-ivory transition">Terms &amp; Disclaimer</a></li>
+              <li><a href="/about" class="hover:text-ivory transition"><TriText en="Classical Methodology" tw="關於與排盤原理" cn="关于与排盘原理" /></a></li>
+              <li><a href="/privacy" class="hover:text-ivory transition"><TriText en="Privacy Policy (Zero-Upload)" tw="隱私權政策（零上傳）" cn="隐私权政策（零上传）" /></a></li>
+              <li><a href="/terms" class="hover:text-ivory transition"><TriText en="Terms & Disclaimer" tw="服務條款與免責聲明" cn="服务条款与免责声明" /></a></li>
             </ul>
           </div>
         </div>
         <div class="gold-hairline my-8"></div>
         <div class="flex flex-col justify-between gap-3 text-xs text-ash/80 sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} BaziMap · TianMing Observatory. All calculations run locally.</p>
-          <p>For cultural exploration, entertainment &amp; self-reflection purposes only.</p>
+          <p>
+            © {new Date().getFullYear()}{' '}
+            <TriText
+              en="BaziMap Observatory. All calculations run locally."
+              tw="天命觀象 BaziMap。所有排盤均於本地瀏覽器運算。"
+              cn="天命观象 BaziMap。所有排盘均于本地浏览器运算。"
+            />
+          </p>
+          <p>
+            <TriText
+              en="For cultural exploration, entertainment & self-reflection purposes only."
+              tw="僅供東方傳統文化探索、娛樂與自我反思參考。"
+              cn="仅供东方传统文化探索、娱乐与自我反思参考。"
+            />
+          </p>
         </div>
       </div>
     </footer>
@@ -215,14 +247,13 @@ const canonicalUrl = `${siteUrl}${canonicalPath}`;
         const buttons = document.querySelectorAll('#global-lang-group .lang-btn');
         if (!buttons.length) return;
         function readLocale() {
-          const saved = localStorage.getItem('tianming_locale');
-          if (saved === 'en' || saved === 'zh-TW' || saved === 'zh-CN') return saved;
-          const nav = (navigator.language || '').toLowerCase();
-          if (nav === 'zh-cn' || nav === 'zh-sg' || nav.includes('hans')) return 'zh-CN';
-          if (nav.startsWith('zh')) return 'zh-TW';
+          const attr = document.documentElement.getAttribute('data-lang');
+          if (attr === 'en' || attr === 'zh-TW' || attr === 'zh-CN') return attr;
           return 'en';
         }
         function paint(loc) {
+          document.documentElement.setAttribute('data-lang', loc);
+          document.documentElement.lang = loc;
           buttons.forEach(function (b) {
             const active = b.getAttribute('data-lang') === loc;
             b.style.backgroundColor = active ? '#D8B36A' : 'transparent';

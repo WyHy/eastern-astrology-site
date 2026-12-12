@@ -1,31 +1,40 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import TriText from '@/components/TriText.astro';
 import { DestinyWorkspace } from '@/components/DestinyWorkspace';
 import { DAY_MASTERS, ELEMENT_META } from '@/data/dayMasters';
 
 const faqs = [
   {
-    q: 'What is BaZi (Four Pillars of Destiny / 八字)?',
-    a: 'BaZi translates your exact birth year, month, day, and hour into four pairs of Heavenly Stems and Earthly Branches (Eight Characters). Together they map your core elemental archetype (Day Master), Five Elements balance, and 10-year Luck Pillars (Da Yun).',
+    qEn: 'What is BaZi (Four Pillars of Destiny)?',
+    qTw: '什麼是四柱八字（BaZi）？',
+    aEn: 'BaZi translates your exact birth year, month, day, and hour into four pairs of Heavenly Stems and Earthly Branches (Eight Characters). Together they map your core elemental archetype (Day Master), Five Elements balance, classical Shen Sha stars, and 10-year Luck Pillars.',
+    aTw: '四柱八字將您的出生年、月、日、時換算為四組天干地支（共八個字），藉此推演您的核心日主原型、原局五行強弱喜忌、經典神煞吉星與十年大運走勢。',
   },
   {
-    q: 'How does Zi Wei Dou Shu (紫微斗數) complement BaZi?',
-    a: 'While BaZi excels at elemental balance and timing waves across decades, Zi Wei Dou Shu (Purple Star Astrology) maps 14 major stars across 12 life palaces—Life, Career, Wealth, Spouse, Travel, and more—offering granular insight into specific life arenas.',
+    qEn: 'How does Zi Wei Dou Shu complement BaZi?',
+    qTw: '紫微斗數與八字有什麼互補作用？',
+    aEn: 'While BaZi excels at elemental balance and timing waves across decades, Zi Wei Dou Shu (Purple Star Astrology) maps 14 major stars across 12 life palaces—Life, Career, Wealth, Spouse, Travel—plus 2026 annual transit overlays.',
+    aTw: '八字擅長看五行大勢與十年運勢高低，紫微斗數則將十四顆主星排入命宮、事業、財帛、夫妻、遷移等十二宮，並結合 2026 流年四化飛星，精準定位具體人生領域。',
   },
   {
-    q: 'Is my birth date stored or sent to any server?',
-    a: 'No. Every calculation runs 100% locally inside your web browser using deterministic astronomical solar terms (lunar-javascript & iztro). Nothing is uploaded, logged, or sold.',
+    qEn: 'Is my birth date stored or sent to any server?',
+    qTw: '我的出生日期與時間會被上傳到伺服器嗎？',
+    aEn: 'No. Every calculation runs 100% locally inside your web browser using deterministic astronomical solar terms (lunar-javascript & iztro). Nothing is uploaded, logged, or sold.',
+    aTw: '絕不上傳。所有八字、紫微斗數、真太陽時與合盤運算都在您的本地瀏覽器完成，伺服器不儲存任何個人出生資料。',
   },
   {
-    q: 'How is the 80-Year Life Fortune Curve calculated?',
-    a: 'Our deterministic model evaluates each 10-year Luck Pillar against your natal Day Master strength and Favorable Elements (Useful Gods / 喜用神), scoring elemental synergy across eight decades so you can spot expansion windows and consolidation periods at a glance.',
+    qEn: 'How is the 80-Year Life Fortune K-Line calculated?',
+    qTw: '80 年人生運勢 K 線是如何計算出來的？',
+    aEn: 'Our deterministic model evaluates each 10-year Luck Pillar and yearly Stem-Branch against your natal Day Master strength, Useful Gods, and Six Harmonies/Clashes—allowing you to switch between macro curves and year-by-year K-Line candlesticks.',
+    aTw: '演算法結合原局身強弱、喜用神以及大運流年的天干地支生克、六合與六沖，為 1–80 歲逐年計算能量漲跌，支援切換十年宏觀曲線與 80 根逐年 K 線蠟燭圖。',
   },
 ];
 ---
 
 <BaseLayout
-  title="TianMing — Free BaZi & Zi Wei Dou Shu Calculator | Eastern Astrology Blueprint"
-  description="Instant, 100% browser-side BaZi (Four Pillars of Destiny), Zi Wei Dou Shu 12-Palace chart, and 80-Year Life Fortune Curve. Private, bilingual (EN / 繁中), and free."
+  title="BaziMap — Free BaZi & Zi Wei Dou Shu Calculator | Eastern Astrology Blueprint"
+  description="Instant, 100% browser-side BaZi (Four Pillars of Destiny), Zi Wei Dou Shu 12-Palace chart, and 80-Year Life Fortune K-Line. Private, trilingual (EN / 繁中 / 简中), and free."
   canonicalPath="/"
 >
   <DestinyWorkspace client:load />
@@ -35,17 +44,17 @@ const faqs = [
     <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
       <div>
         <div class="text-xs font-semibold uppercase tracking-[0.18em] text-gold">
-          BaZi Archetypes · 十天干日主百科
+          <TriText en="BaZi Archetypes" tw="十天干日主百科" />
         </div>
         <h2 class="mt-2 font-serif text-3xl font-semibold text-ivory sm:text-4xl">
-          Explore the 10 Day Masters
+          <TriText en="Explore the 10 Day Masters" tw="探索十天干日主原型" />
         </h2>
       </div>
       <a
         href="/day-master"
-        className="text-sm font-medium text-gold hover:underline"
+        class="text-sm font-medium text-gold hover:underline"
       >
-        View All 10 Guides →
+        <TriText en="View All 10 Guides →" tw="查看全部 10 篇指南 →" />
       </a>
     </div>
 
@@ -58,25 +67,21 @@ const faqs = [
             class="celestial-card celestial-card-hover group rounded-2xl p-5"
           >
             <div class="flex items-center justify-between">
-              <span
-                class="font-serif text-4xl font-bold"
-                style={`color: ${meta.color}`}
-              >
+              <span class="font-serif text-4xl font-bold" style={`color: ${meta.color}`}>
                 {dm.symbol}
               </span>
               <span
                 class="rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider"
                 style={`color: ${meta.color}; border-color: ${meta.border}; background-color: ${meta.bg};`}
               >
-                {dm.polarity} {meta.en}
+                <TriText en={`${dm.polarity} ${meta.en}`} tw={dm.name['zh-TW']} />
               </span>
             </div>
             <h3 class="mt-4 font-serif text-xl font-semibold text-ivory group-hover:text-gold transition">
-              {dm.archetype.en}
+              <TriText en={dm.archetype.en} tw={dm.archetype['zh-TW']} />
             </h3>
-            <p class="mt-0.5 text-xs text-gold/80">{dm.name['zh-TW']} · {dm.archetype['zh-TW']}</p>
             <p class="mt-2 line-clamp-2 text-xs leading-relaxed text-ash">
-              {dm.tagline.en}
+              <TriText en={dm.tagline.en} tw={dm.tagline['zh-TW']} />
             </p>
           </a>
         );
@@ -84,14 +89,14 @@ const faqs = [
     </div>
   </section>
 
-  <!-- FAQ Section for SEO -->
+  <!-- FAQ Section -->
   <section class="mx-auto mt-20 max-w-4xl px-4 sm:px-6 lg:px-8 no-print">
     <div class="text-center">
       <div class="text-xs font-semibold uppercase tracking-[0.18em] text-gold">
-        Classical Foundations · 常見問題
+        <TriText en="Classical Foundations" tw="常見問題" />
       </div>
       <h2 class="mt-2 font-serif text-3xl font-semibold text-ivory sm:text-4xl">
-        Frequently Asked Questions
+        <TriText en="Frequently Asked Questions" tw="關於排盤與解讀的常見疑問" />
       </h2>
     </div>
 
@@ -99,10 +104,12 @@ const faqs = [
       {faqs.map((item) => (
         <details class="celestial-card group rounded-2xl p-5 open:border-gold/35">
           <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-serif text-xl font-semibold text-ivory">
-            <span>{item.q}</span>
+            <span><TriText en={item.qEn} tw={item.qTw} /></span>
             <span class="font-mono text-gold transition group-open:rotate-45">+</span>
           </summary>
-          <p class="mt-3 text-sm leading-relaxed text-ash">{item.a}</p>
+          <p class="mt-3 text-sm leading-relaxed text-ash">
+            <TriText en={item.aEn} tw={item.aTw} />
+          </p>
         </details>
       ))}
     </div>

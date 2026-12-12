@@ -1,9 +1,17 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Heart, Sparkles, Download, ArrowRight } from 'lucide-react';
 import { calculateCompatibility } from '@/lib/compatibilityEngine';
+import type { BirthInput } from '@/lib/baziEngine';
 import { ELEMENT_META } from '@/data/dayMasters';
 import { getInitialLocale, pickText, toSimplified, type Locale } from '@/lib/i18n';
 import { trackEvent } from '@/lib/analytics';
+import { StarfieldBg } from './StarfieldBg';
+import { CastingRitualOverlay } from './CastingRitualOverlay';
+
+interface SubmittedPair {
+  a: BirthInput;
+  b: BirthInput;
+}
 
 export const CompatibilityLab: React.FC = () => {
   const [locale, setLocale] = useState<Locale>('en');
@@ -15,9 +23,12 @@ export const CompatibilityLab: React.FC = () => {
   const [timeB, setTimeB] = useState('15:00');
   const [genderB, setGenderB] = useState<'male' | 'female'>('female');
 
-  const [computed, setComputed] = useState(true);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  // Result is strictly decoupled from live form inputs: only populated after explicit button click + ritual!
+  const [submittedPair, setSubmittedPair] = useState<SubmittedPair | null>(null);
+  const [pendingPair, setPendingPair] = useState<SubmittedPair | null>(null);
+  const [isCasting, setIsCasting] = useState(false);
 
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fmtZh = (s: string) => (locale === 'zh-CN' ? toSimplified(s) : s);
 
   useEffect(() => {
@@ -31,20 +42,24 @@ export const CompatibilityLab: React.FC = () => {
   }, []);
 
   const result = useMemo(() => {
-    if (!computed) return null;
+    if (!submittedPair) return null;
     try {
-      const [yA, mA, dA] = dateA.split('-').map(Number);
-      const [hA = 12, minA = 0] = timeA.split(':').map(Number);
-      const [yB, mB, dB] = dateB.split('-').map(Number);
-      const [hB = 12, minB = 0] = timeB.split(':').map(Number);
-      return calculateCompatibility(
-        { calendar: 'solar', year: yA, month: mA, day: dA, hour: hA, minute: minA, gender: genderA },
-        { calendar: 'solar', year: yB, month: mB, day: dB, hour: hB, minute: minB, gender: genderB }
-      );
+      return calculateCompatibility(submittedPair.a, submittedPair.b);
     } catch {
       return null;
     }
-  }, [dateA, timeA, genderA, dateB, timeB, genderB, computed]);
+  }, [submittedPair]);
+
+  const handleRitualComplete = useCallback(() => {
+    setIsCasting(false);
+    if (pendingPair) {
+      setSubmittedPair(pendingPair);
+      setPendingPair(null);
+      setTimeout(() => {
+        document.getElementById('compat-result')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 90);
+    }
+  }, [pendingPair]);
 
   // Draw 9:16 Dual Compatibility Share Card
   useEffect(() => {
@@ -70,10 +85,13 @@ export const CompatibilityLab: React.FC = () => {
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#D8B36A';
-    ctx.font = '600 18px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('BAZIMAP · DUAL COMPATIBILITY READING', W / 2, 92);
+    ctx.font = '600 18px "Plus Jakarta Sans", "Noto Sans SC", sans-serif';
+    ctx.fillText(
+      locale === 'en' ? 'BAZIMAP · DUAL COMPATIBILITY READING' : fmtZh('天命觀象 · 雙人八字合盤報告'),
+      W / 2,
+      92
+    );
 
-    // Two Day Master emblems
     const colA = ELEMENT_META[result.personA.dayMaster.element].color;
     const colB = ELEMENT_META[result.personB.dayMaster.element].color;
 
@@ -94,7 +112,7 @@ export const CompatibilityLab: React.FC = () => {
       ctx.fillText(item.sym, item.x, 286);
 
       ctx.fillStyle = '#9A958B';
-      ctx.font = '500 16px "Plus Jakarta Sans", "Noto Sans TC", sans-serif';
+      ctx.font = '500 16px "Plus Jakarta Sans", "Noto Sans SC", sans-serif';
       ctx.fillText(item.label, item.x, 368);
     });
 
@@ -102,7 +120,6 @@ export const CompatibilityLab: React.FC = () => {
     ctx.font = '600 40px Georgia, serif';
     ctx.fillText('×', W / 2, 275);
 
-    // Score
     ctx.fillStyle = '#EED195';
     ctx.font = '700 108px "JetBrains Mono", monospace';
     ctx.fillText(`${result.overallScore}`, W / 2, 515);
@@ -111,7 +128,6 @@ export const CompatibilityLab: React.FC = () => {
     ctx.font = '700 34px "Cormorant Garamond", "Noto Serif TC", Georgia, serif';
     ctx.fillText(pickText(result.bondTitle, locale), W / 2, 585);
 
-    // Sub-scores
     const bars = [
       { label: locale === 'en' ? 'Romance' : fmtZh('情感默契'), val: result.romanceScore, col: '#D45542' },
       { label: locale === 'en' ? 'Co-Founder' : fmtZh('事業共贏'), val: result.businessScore, col: '#4AA37A' },
@@ -121,7 +137,7 @@ export const CompatibilityLab: React.FC = () => {
       const y = 665 + i * 74;
       ctx.textAlign = 'left';
       ctx.fillStyle = '#F3EDE2';
-      ctx.font = '500 20px "Plus Jakarta Sans", "Noto Sans TC", sans-serif';
+      ctx.font = '500 20px "Plus Jakarta Sans", "Noto Sans SC", sans-serif';
       ctx.fillText(b.label, 84, y);
       ctx.textAlign = 'right';
       ctx.fillStyle = '#D8B36A';
@@ -142,8 +158,18 @@ export const CompatibilityLab: React.FC = () => {
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setComputed(true);
+    const [yA, mA, dA] = dateA.split('-').map(Number);
+    const [hA = 12, minA = 0] = timeA.split(':').map(Number);
+    const [yB, mB, dB] = dateB.split('-').map(Number);
+    const [hB = 12, minB = 0] = timeB.split(':').map(Number);
+    if (!yA || !yB) return;
+
     trackEvent('compatibility_calculated', { locale });
+    setPendingPair({
+      a: { calendar: 'solar', year: yA, month: mA, day: dA, hour: hA, minute: minA, gender: genderA },
+      b: { calendar: 'solar', year: yB, month: mB, day: dB, hour: hB, minute: minB, gender: genderB },
+    });
+    setIsCasting(true);
   }
 
   function handleDownloadCard() {
@@ -156,8 +182,11 @@ export const CompatibilityLab: React.FC = () => {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 space-y-10">
-      <div className="max-w-3xl">
+    <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 space-y-10">
+      <StarfieldBg />
+      <CastingRitualOverlay visible={isCasting} locale={locale} onComplete={handleRitualComplete} />
+
+      <div className="max-w-3xl animate-fade-up">
         <div className="inline-flex items-center gap-2 rounded-full border border-gold/30 bg-gold/10 px-3.5 py-1 text-xs font-medium text-gold">
           <Heart className="h-3.5 w-3.5" />
           <span>{locale === 'en' ? 'BaZi Dual Synergy Engine' : fmtZh('雙人八字合盤・情侶與合夥人契合度')}</span>
@@ -167,13 +196,13 @@ export const CompatibilityLab: React.FC = () => {
         </h1>
         <p className="mt-3 text-base text-ash">
           {locale === 'en'
-            ? 'Compare two birth charts across Heavenly Stem combinations, Spouse Palace harmony, and Useful-God elemental synergy—100% locally in your browser.'
-            : fmtZh('輸入兩人出生日期與時間，即時演算法測算天干五合、日支夫妻宮六合與五行喜用神互補度，一鍵匯出雙人分享圖卡。')}
+            ? 'Enter both birth dates and click Calculate to cross-match Heavenly Stem unions, Spouse Palace harmony, and Useful-God elemental synergy—100% locally in your browser.'
+            : fmtZh('輸入兩人的出生日期與時間後點擊下方按鈕，即時推演天干五合、日支夫妻宮六合與五行喜用神互補度，並生成專屬雙人分享圖卡。')}
         </p>
       </div>
 
       {/* Dual Input Form */}
-      <form onSubmit={handleSubmit} className="celestial-card rounded-3xl p-6 sm:p-8">
+      <form onSubmit={handleSubmit} className="celestial-card rounded-3xl p-6 sm:p-8 animate-fade-up stagger-2">
         <div className="grid gap-6 md:grid-cols-2">
           {[
             {
@@ -188,20 +217,30 @@ export const CompatibilityLab: React.FC = () => {
             <div key={idx} className="rounded-2xl border border-gold/15 bg-obsidian/70 p-5 space-y-4">
               <h2 className="font-serif text-xl font-semibold text-gold-bright">{person.title}</h2>
               <div className="grid gap-3 sm:grid-cols-2">
-                <input
-                  type="date"
-                  value={person.date}
-                  onChange={(e) => person.setDate(e.target.value)}
-                  required
-                  className="rounded-xl border border-gold/25 bg-ink px-3 py-2 font-mono text-sm text-ivory"
-                />
-                <input
-                  type="time"
-                  value={person.time}
-                  onChange={(e) => person.setTime(e.target.value)}
-                  required
-                  className="rounded-xl border border-gold/25 bg-ink px-3 py-2 font-mono text-sm text-ivory"
-                />
+                <div>
+                  <label className="block text-[11px] uppercase tracking-wider text-ash mb-1">
+                    {locale === 'en' ? 'Birth Date' : fmtZh('出生日期')}
+                  </label>
+                  <input
+                    type="date"
+                    value={person.date}
+                    onChange={(e) => person.setDate(e.target.value)}
+                    required
+                    className="w-full rounded-xl border border-gold/25 bg-ink px-3 py-2 font-mono text-sm text-ivory focus:border-gold focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] uppercase tracking-wider text-ash mb-1">
+                    {locale === 'en' ? 'Birth Time' : fmtZh('出生時間')}
+                  </label>
+                  <input
+                    type="time"
+                    value={person.time}
+                    onChange={(e) => person.setTime(e.target.value)}
+                    required
+                    className="w-full rounded-xl border border-gold/25 bg-ink px-3 py-2 font-mono text-sm text-ivory focus:border-gold focus:outline-none"
+                  />
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 {(['male', 'female'] as const).map((g) => (
@@ -212,12 +251,12 @@ export const CompatibilityLab: React.FC = () => {
                     className={`btn-tactile rounded-xl border py-2 text-xs font-semibold cursor-pointer ${
                       person.gender === g
                         ? 'border-gold bg-gold/15 text-gold-bright'
-                        : 'border-gold/15 bg-ink text-ash'
+                        : 'border-gold/15 bg-ink text-ash hover:text-ivory'
                     }`}
                   >
                     {g === 'male'
-                      ? locale === 'en' ? 'Male' : '男'
-                      : locale === 'en' ? 'Female' : '女'}
+                      ? locale === 'en' ? 'Male' : fmtZh('男命')
+                      : locale === 'en' ? 'Female' : fmtZh('女命')}
                   </button>
                 ))}
               </div>
@@ -225,21 +264,26 @@ export const CompatibilityLab: React.FC = () => {
           ))}
         </div>
 
-        <div className="mt-6 flex justify-center">
+        <div className="mt-6 flex flex-col items-center gap-2">
           <button
             type="submit"
-            className="btn-tactile inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-gold-bright to-gold px-8 py-3.5 text-sm font-bold text-obsidian shadow-lg hover:brightness-105 cursor-pointer"
+            className="btn-tactile inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-gold-bright to-gold px-8 py-3.5 text-sm font-bold text-obsidian shadow-[0_10px_30px_rgba(216,179,106,0.28)] hover:brightness-105 cursor-pointer"
           >
             <Sparkles className="h-4 w-4" />
             {locale === 'en' ? 'Calculate Dual Compatibility' : fmtZh('開始雙人合盤推演')}
             <ArrowRight className="h-4 w-4" />
           </button>
+          <p className="text-[11px] text-ash">
+            {locale === 'en'
+              ? 'Results appear after casting. Modifying dates above will wait until you click Calculate again.'
+              : fmtZh('修改日期後請再次點擊按鈕，啟動雙人合盤天象推演。')}
+          </p>
         </div>
       </form>
 
-      {/* Compatibility Result */}
+      {/* Compatibility Result (Only shown after explicit casting) */}
       {result && (
-        <div className="grid gap-6 lg:grid-cols-12 animate-fade-up">
+        <div id="compat-result" className="grid gap-6 lg:grid-cols-12 animate-fade-up">
           <div className="space-y-6 lg:col-span-8">
             <div className="celestial-card rounded-3xl p-6 sm:p-8">
               <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gold/15 pb-5">
@@ -277,7 +321,6 @@ export const CompatibilityLab: React.FC = () => {
                 {pickText(result.advice, locale)}
               </p>
 
-              {/* 3 Dimension Bars */}
               <div className="mt-6 grid gap-4 border-t border-gold/15 pt-5 sm:grid-cols-3">
                 {[
                   { label: locale === 'en' ? 'Romance & Bond' : fmtZh('情感默契'), score: result.romanceScore, color: '#D45542' },
@@ -288,7 +331,7 @@ export const CompatibilityLab: React.FC = () => {
                     <div className="text-xs text-ash">{d.label}</div>
                     <div className="mt-1 font-mono text-2xl font-bold text-ivory">{d.score}</div>
                     <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ink">
-                      <div className="h-full rounded-full" style={{ width: `${d.score}%`, backgroundColor: d.color }} />
+                      <div className="h-full rounded-full transition-all duration-700" style={{ width: `${d.score}%`, backgroundColor: d.color }} />
                     </div>
                   </div>
                 ))}
@@ -296,7 +339,6 @@ export const CompatibilityLab: React.FC = () => {
             </div>
           </div>
 
-          {/* Shareable Dual PNG Card */}
           <div className="lg:col-span-4">
             <div className="celestial-card flex flex-col items-center rounded-3xl p-6">
               <div className="w-full max-w-[250px] overflow-hidden rounded-xl border border-gold/25">

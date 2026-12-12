@@ -27,6 +27,21 @@
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
+/* Zero-FOUC Trilingual Static Block Visibility */
+[data-i18n] {
+  display: none !important;
+}
+html[data-lang="en"] [data-i18n="en"],
+html:not([data-lang]) [data-i18n="en"] {
+  display: contents !important;
+}
+html[data-lang="zh-TW"] [data-i18n="zh-TW"] {
+  display: contents !important;
+}
+html[data-lang="zh-CN"] [data-i18n="zh-CN"] {
+  display: contents !important;
+}
+
 @layer base {
   html {
     background-color: #080a0f;

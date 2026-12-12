@@ -1,31 +1,54 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import TriText from '@/components/TriText.astro';
 ---
 
 <BaseLayout
-  title="Privacy Policy (Zero-Upload Architecture) | TianMing"
-  description="TianMing computes all BaZi and Zi Wei Dou Shu charts 100% locally in your browser. Your birth date and time are never uploaded to a server."
+  title="Privacy Policy (Zero-Upload Architecture) | BaziMap"
+  description="BaziMap computes all BaZi and Zi Wei Dou Shu charts 100% locally in your browser. Your birth date and time are never uploaded to a server."
   canonicalPath="/privacy"
 >
-  <article class="mx-auto max-w-3xl px-4 py-14 sm:px-6 lg:px-8 space-y-6">
+  <article class="mx-auto max-w-3xl px-4 py-14 sm:px-6 lg:px-8 space-y-6 animate-fade-up">
     <div>
-      <div class="text-xs font-semibold uppercase tracking-[0.18em] text-gold">Privacy Policy</div>
-      <h1 class="mt-2 font-serif text-4xl font-semibold text-ivory">Zero-Upload Privacy Policy</h1>
-      <p class="mt-2 text-xs text-ash">Last updated: December 2026</p>
+      <div class="text-xs font-semibold uppercase tracking-[0.18em] text-gold">
+        <TriText en="Privacy Policy" tw="隱私權政策" />
+      </div>
+      <h1 class="mt-2 font-serif text-4xl font-semibold text-ivory">
+        <TriText en="Zero-Upload Privacy Policy" tw="零上傳隱私保護政策" />
+      </h1>
+      <p class="mt-2 text-xs text-ash">
+        <TriText en="Last updated: December 2026" tw="最後更新：2026 年 12 月" />
+      </p>
     </div>
 
     <div class="celestial-card rounded-2xl p-6 sm:p-8 space-y-4 text-sm leading-relaxed text-ivory/85">
       <p>
-        <strong class="text-ivory">1. Local Browser Processing:</strong> All birth dates, birth times, and gender inputs entered into TianMing are processed strictly inside your local web browser. We do not transmit, store, or sell your personal birth data on any backend database.
+        <strong class="text-ivory"><TriText en="1. Local Browser Processing:" tw="一、純本地瀏覽器運算：" /></strong>{' '}
+        <TriText
+          en="All birth dates, birth times, city selections, and gender inputs entered into BaziMap are processed strictly inside your local web browser. We do not transmit, store, or sell your personal birth data on any backend database."
+          tw="您在天命觀象輸入的所有出生日期、出生時間、城市與性別資料，均嚴格於您的本地瀏覽器內完成計算。我們不設後端資料庫儲存、不上傳、亦絕不出售任何個人出生資料。"
+        />
       </p>
       <p>
-        <strong class="text-ivory">2. Local Storage Preferences:</strong> We use standard browser <code class="text-gold">localStorage</code> solely to remember your preferred display language (English or Traditional Chinese) and whether you have unlocked a local dossier session. You may clear this data at any time via your browser settings.
+        <strong class="text-ivory"><TriText en="2. Local Storage Preferences:" tw="二、本地瀏覽器偏好儲存：" /></strong>{' '}
+        <TriText
+          en="We use standard browser localStorage solely to remember your preferred display language (English, Traditional Chinese, or Simplified Chinese) and whether you have unlocked a local dossier session. You may clear this data at any time via your browser settings."
+          tw="本網站僅使用瀏覽器標準 localStorage 記住您選擇的介面語言（英文 / 繁體中文 / 簡體中文）以及本機命書解鎖狀態，您隨時可在瀏覽器設定中一鍵清除。"
+        />
       </p>
       <p>
-        <strong class="text-ivory">3. Shareable URLs:</strong> When you click “Copy Chart Link”, your chart parameters are encoded in the URL query string so you can share or bookmark your chart. Only share that link with people you trust.
+        <strong class="text-ivory"><TriText en="3. Shareable URLs:" tw="三、可分享命盤連結：" /></strong>{' '}
+        <TriText
+          en="When you click “Copy Chart Link”, your chart parameters are encoded in the URL query string so you can share or bookmark your chart. Only share that link with people you trust."
+          tw="當您主動點擊「複製命盤連結」時，排盤參數會編碼在網址列中方便收藏或分享，請僅將該連結分享給您信任的對象。"
+        />
       </p>
       <p>
-        <strong class="text-ivory">4. Third-Party Checkout &amp; Hosting:</strong> Static site delivery is hosted on Cloudflare Pages. If you choose to purchase a premium dossier via an external Merchant of Record (such as Gumroad, Ko-fi, or Lemon Squeezy), payment processing is governed by that provider’s privacy policy.
+        <strong class="text-ivory"><TriText en="4. Third-Party Checkout & Hosting:" tw="四、第三方託管與收銀台：" /></strong>{' '}
+        <TriText
+          en="Static site delivery is hosted on Cloudflare Pages. Optional anonymous pageview analytics never capture birth inputs. If you purchase a premium dossier via Gumroad, payment processing is governed by Gumroad’s privacy policy."
+          tw="本靜態網站託管於 Cloudflare Pages，可選的匿名流量統計絕不採集出生資訊。如您選擇透過 Gumroad 購買完整命書，付款流程受 Gumroad 隱私權政策規範。"
+        />
       </p>
     </div>
   </article>
