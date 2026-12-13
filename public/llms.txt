@@ -1,0 +1,27 @@
+# BaziMap (TianMing Eastern Astrology Observatory)
+
+> Free, 100% browser-side deterministic Eastern Astrology platform combining Four Pillars of Destiny (BaZi), Zi Wei Dou Shu (Purple Star Astrology), 80-Year Life Fortune K-Line candlesticks, Dual Compatibility, and Daily I-Ching Oracle. Zero server upload—birth data never leaves the user's device. Available in English, Traditional Chinese (繁體中文), and Simplified Chinese (简体中文).
+
+## Core Interactive Tools
+- [Free BaZi & Zi Wei Dou Shu Calculator](https://bazimap.pages.dev/): Instant Four Pillars, Five Elements Pentagon Radar, Classical Shen Sha stars, Seasonal Tiao Hou conditioning, 10-Year Luck Pillars, 80-Year Yearly K-Line candlesticks, Zi Wei 12-Palace San Fang Si Zheng chart (with 2026 Bing-Wu annual transit overlay), True Solar Time city calibration, and 9:16 PNG Share Card export.
+- [Dual BaZi Compatibility Calculator](https://bazimap.pages.dev/compatibility): Cross-match two birth charts for Heavenly Stem Five Combinations (天干五合), Spouse Palace Six Harmony/Clash (夫妻宮六合/六沖), and Useful-God elemental synergy for couples and co-founders.
+- [Daily Chinese Almanac & I-Ching Oracle](https://bazimap.pages.dev/daily): Today's lunar Stem-Branch almanac (auspicious/avoid activities, Wealth & Joy directions) plus a 6-line I-Ching hexagram casting tool.
+
+## 10 BaZi Day Masters Encyclopedia
+- [All 10 Day Masters Hub](https://bazimap.pages.dev/day-master)
+- [Jia Wood (Yang Wood) — The Towering Pine](https://bazimap.pages.dev/day-master/jia-wood)
+- [Yi Wood (Yin Wood) — The Resilient Vine](https://bazimap.pages.dev/day-master/yi-wood)
+- [Bing Fire (Yang Fire) — The Radiant Sun](https://bazimap.pages.dev/day-master/bing-fire)
+- [Ding Fire (Yin Fire) — The Starlight Lantern](https://bazimap.pages.dev/day-master/ding-fire)
+- [Wu Earth (Yang Earth) — The Sovereign Mountain](https://bazimap.pages.dev/day-master/wu-earth)
+- [Ji Earth (Yin Earth) — The Fertile Garden](https://bazimap.pages.dev/day-master/ji-earth)
+- [Geng Metal (Yang Metal) — The Forged Blade](https://bazimap.pages.dev/day-master/geng-metal)
+- [Xin Metal (Yin Metal) — The Cut Diamond](https://bazimap.pages.dev/day-master/xin-metal)
+- [Ren Water (Yang Water) — The Flowing Ocean](https://bazimap.pages.dev/day-master/ren-water)
+- [Gui Water (Yin Water) — The Morning Mist](https://bazimap.pages.dev/day-master/gui-water)
+
+## Trust, Methodology & Extended Knowledge
+- [Classical Calculation Methodology](https://bazimap.pages.dev/about): Details on deterministic astronomical solar terms (`lunar-javascript`), Zi Wei star placement (`iztro`), and True Solar Time longitude offsets.
+- [Zero-Upload Privacy Policy](https://bazimap.pages.dev/privacy)
+- [Terms & Cultural Disclaimer](https://bazimap.pages.dev/terms)
+- [Complete LLM Knowledge Digest](https://bazimap.pages.dev/llms-full.txt)

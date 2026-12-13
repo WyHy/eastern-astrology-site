@@ -1,12 +1,27 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { DailyOracle } from '@/components/DailyOracle';
+
+const dailySchema = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'BaziMap Daily Chinese Almanac & I-Ching Oracle',
+  url: 'https://bazimap.pages.dev/daily',
+  applicationCategory: 'LifestyleApplication',
+  operatingSystem: 'Any (Web Browser)',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+};
 ---
 
 <BaseLayout
   title="Daily Chinese Almanac & I-Ching Oracle (每日一卦) | BaziMap"
   description="Check today’s classical Chinese Almanac (auspicious activities, wealth direction) and cast a free 6-line I-Ching hexagram for daily strategic clarity."
   canonicalPath="/daily"
+  jsonLd={dailySchema}
 >
   <DailyOracle client:load />
 </BaseLayout>

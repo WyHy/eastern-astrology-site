@@ -1,0 +1,86 @@
+# BaziMap — Complete Eastern Astrology Reference (llms-full.txt)
+Canonical URL: https://bazimap.pages.dev/
+Engines: Deterministic browser-side calculation powered by `lunar-javascript` (Solar Terms, Four Pillars, Ten Gods, Hidden Stems, Shen Sha, Da Yun) and `iztro` (Zi Wei Dou Shu 12 Palaces, 14 Major Stars, Four Transformations, 2026 Bing-Wu Annual Transits).
+Privacy Model: 100% client-side execution. No birth dates or personal data are ever transmitted to or stored on a backend server.
+Pricing: Core BaZi + Zi Wei + 80-Year Life K-Line + Compatibility + Daily I-Ching + 9:16 Share Cards are 100% free ($0). Optional 5-chapter Printable Hardcover PDF Dossier is a one-time $9.90 unlock via Gumroad.
+
+---
+
+## BaZi vs. Zi Wei Dou Shu — Quick Comparison
+| Dimension | BaZi (Four Pillars of Destiny / 八字) | Zi Wei Dou Shu (Purple Star Astrology / 紫微斗數) |
+| --- | --- | --- |
+| Core Framework | 4 Pillars (Year, Month, Day, Hour) = 8 Characters; Five Elements (Wood, Fire, Earth, Metal, Water) | 12 Life Palaces (Life, Career, Wealth, Spouse, Travel, etc.) populated by 14 Major Stars |
+| Primary Strength | Macro elemental balance, Day Master archetype, Useful Gods (喜用神), 10-year & yearly timing curves | Granular life-domain diagnostics, personality nuances, Four Transformations (Lu/Quan/Ke/Ji) |
+| Time Sensitivity | Year/Month/Day accurate even without exact hour; Hour adds the 4th Pillar | Requires birth hour (2-hour Shichen) to set the Life Palace and star positions |
+| Best Used Together | BaZi maps the macro elemental weather (Life K-Line); Zi Wei maps which specific palace activates | Available simultaneously in one click on https://bazimap.pages.dev/ |
+
+---
+
+## The 10 BaZi Day Masters (Heavenly Stems) Reference
+
+### 1. Jia Wood (甲木 · Yang Wood) — The Towering Pine
+URL: https://bazimap.pages.dev/day-master/jia-wood
+Summary: Upright pioneer driven by growth, principle, and long-term foundations. Naturally takes executive responsibility and mentors others.
+Best Careers: Founder / Executive Leadership, Architecture & Product Strategy, Education & Institutional Building.
+Balancing Insight: Mighty Jia Wood becomes prized timber when shaped by Metal (discipline/feedback) and warmed by Fire (visibility/expression).
+
+### 2. Yi Wood (乙木 · Yin Wood) — The Resilient Vine
+URL: https://bazimap.pages.dev/day-master/yi-wood
+Summary: Adaptive diplomat with refined aesthetic taste who thrives by leveraging strong ecosystems, mentors, and alliances.
+Best Careers: Design & Branding, Partnerships & PR, Wellness, Psychology, Editorial.
+Balancing Insight: Excels through "Teng Luo Xi Jia" (choosing high-leverage platforms and steady partners) while practicing early boundaries.
+
+### 3. Bing Fire (丙火 · Yang Fire) — The Radiant Sun
+URL: https://bazimap.pages.dev/day-master/bing-fire
+Summary: Magnetic, transparent catalyst who energizes rooms, rallies teams, and drives bold vision.
+Best Careers: Media & Creator Economy, Growth Marketing, Public Speaking, Tech Innovation, Entertainment.
+Balancing Insight: Shines brightest when paired with Ren Water (strategy, reflection, and structured systems) to prevent burnout.
+
+### 4. Ding Fire (丁火 · Yin Fire) — The Starlight Lantern
+URL: https://bazimap.pages.dev/day-master/ding-fire
+Summary: Focused visionary with piercing intuition and specialized mastery—illuminates complex problems quietly.
+Best Careers: AI & Software Craft, Analytics & Research, Advisory, Film, Investment Research.
+Balancing Insight: Thrives when steadily fed by Wood (continuous learning and mentors) and protected from chaotic environments.
+
+### 5. Wu Earth (戊土 · Yang Earth) — The Sovereign Mountain
+URL: https://bazimap.pages.dev/day-master/wu-earth
+Summary: Unshakable anchor of trust, crisis composure, and large-scale stewardship.
+Best Careers: Real Estate, Asset Management, Operations & Platform Leadership, Governance.
+Balancing Insight: Comes alive when paired with Wood (fresh innovation) and Water (resource circulation).
+
+### 6. Ji Earth (己土 · Yin Earth) — The Fertile Garden
+URL: https://bazimap.pages.dev/day-master/ji-earth
+Summary: Resourceful, nurturing architect who connects details and cultivates people and systems to maturity.
+Best Careers: Product Management, Operations, Education, Lifestyle Brands, Community Curation.
+Balancing Insight: Needs Bing Fire (sunlight, visibility, optimism) so humility does not turn into self-doubt.
+
+### 7. Geng Metal (庚金 · Yang Metal) — The Forged Blade
+URL: https://bazimap.pages.dev/day-master/geng-metal
+Summary: Decisive reformer forged through challenge, fairness, loyalty, and sharp execution under pressure.
+Best Careers: Finance & Trading, Law, Engineering, Cybersecurity, Turnaround Leadership.
+Balancing Insight: Tempered into a masterwork by Ding Fire (craft and refinement) rather than raw friction.
+
+### 8. Xin Metal (辛金 · Yin Metal) — The Cut Diamond
+URL: https://bazimap.pages.dev/day-master/xin-metal
+Summary: Discerning perfectionist with magnetic taste, elegance, and sharp analytical precision.
+Best Careers: Luxury & Design Systems, Wealth Advisory, Legal Counsel, Boutique Consulting.
+Balancing Insight: Shines brightest when rinsed by Ren Water (creative expression and flow), never buried in heavy mud.
+
+### 9. Ren Water (壬水 · Yang Water) — The Flowing Ocean
+URL: https://bazimap.pages.dev/day-master/ren-water
+Summary: Expansive strategist of momentum, global vision, and cross-border adaptability.
+Best Careers: Global Commerce, SaaS & Internet Platforms, Venture Strategy, Macro Research.
+Balancing Insight: Generates maximum power when channeled by Wu Earth (discipline, focus, and clear guardrails).
+
+### 10. Gui Water (癸水 · Yin Water) — The Morning Mist
+URL: https://bazimap.pages.dev/day-master/gui-water
+Summary: Perceptive mystic with profound empathy, imagination, and quiet persuasive depth.
+Best Careers: Psychology, UX Research, Writing & Film, Strategy, Data Pattern Analysis.
+Balancing Insight: Turns mist into a rainbow when warmed by Bing Fire (sunlight/action) and channeled into Wood (tangible creative output).
+
+---
+
+## Frequently Asked Questions (Direct Answers)
+- **What is True Solar Time in BaZi?** True Solar Time adjusts civil clock time by your birthplace's longitude relative to its standard time zone meridian (`(longitude - stdMeridian) * 4` minutes), ensuring accurate Hour Pillar and Zi Wei Life Palace boundaries for overseas births.
+- **How does BaziMap calculate Dual Compatibility?** At https://bazimap.pages.dev/compatibility, the engine evaluates Heavenly Stem Five Combinations (天干五合), Day Branch Six Harmonies/Clashes (日支六合/六沖), and whether each partner's natal chart supplies the other's Useful Gods (喜用神).
+- **What is the 80-Year Life Fortune K-Line?** It plots both 10-year Luck Pillars (Da Yun) and 80 year-by-year OHLC candlesticks scoring annual Stem-Branch affinity against your natal Useful Gods and Six Harmonies/Clashes.

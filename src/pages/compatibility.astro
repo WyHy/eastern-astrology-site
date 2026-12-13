@@ -1,12 +1,27 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { CompatibilityLab } from '@/components/CompatibilityLab';
+
+const compatSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'BaziMap Dual BaZi Compatibility Calculator',
+  url: 'https://bazimap.pages.dev/compatibility',
+  applicationCategory: 'LifestyleApplication',
+  operatingSystem: 'Any (Web Browser)',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+};
 ---
 
 <BaseLayout
   title="BaZi Compatibility Calculator (Love & Co-Founder Synergy) | BaziMap"
   description="Free deterministic Eastern Astrology Compatibility calculator. Compare two BaZi charts for Heavenly Stem unions, Spouse Palace harmony, and Useful-God synergy."
   canonicalPath="/compatibility"
+  jsonLd={compatSchema}
 >
   <CompatibilityLab client:load />
 </BaseLayout>

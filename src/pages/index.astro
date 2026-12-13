@@ -30,14 +30,100 @@ const faqs = [
     aTw: '演算法結合原局身強弱、喜用神以及大運流年的天干地支生克、六合與六沖，為 1–80 歲逐年計算能量漲跌，支援切換十年宏觀曲線與 80 根逐年 K 線蠟燭圖。',
   },
 ];
+
+const homeSchemas = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: 'BaziMap — Free BaZi & Zi Wei Dou Shu Calculator',
+    url: 'https://bazimap.pages.dev/',
+    applicationCategory: 'LifestyleApplication',
+    operatingSystem: 'Any (Web Browser)',
+    browserRequirements: 'Requires JavaScript',
+    offers: [
+      {
+        '@type': 'Offer',
+        name: 'Free BaZi, Zi Wei 12 Palaces & 80-Year Life K-Line',
+        price: '0',
+        priceCurrency: 'USD',
+      },
+      {
+        '@type': 'Offer',
+        name: 'Complete 5-Chapter Eastern Destiny PDF Dossier',
+        price: '9.90',
+        priceCurrency: 'USD',
+      },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((item) => ({
+      '@type': 'Question',
+      name: item.qEn,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.aEn,
+      },
+    })),
+  },
+];
 ---
 
 <BaseLayout
   title="BaziMap — Free BaZi & Zi Wei Dou Shu Calculator | Eastern Astrology Blueprint"
   description="Instant, 100% browser-side BaZi (Four Pillars of Destiny), Zi Wei Dou Shu 12-Palace chart, and 80-Year Life Fortune K-Line. Private, trilingual (EN / 繁中 / 简中), and free."
   canonicalPath="/"
+  jsonLd={homeSchemas}
 >
   <DestinyWorkspace client:load />
+
+  <!-- GEO Authority Block: BaZi vs Zi Wei Dou Shu Structured Comparison Table -->
+  <section class="mx-auto mt-20 max-w-5xl px-4 sm:px-6 lg:px-8 no-print">
+    <div class="text-center">
+      <div class="text-xs font-semibold uppercase tracking-[0.18em] text-gold">
+        <TriText en="Dual-Engine Comparison" tw="雙引擎方法論對比" />
+      </div>
+      <h2 class="mt-2 font-serif text-3xl font-semibold text-ivory sm:text-4xl">
+        <TriText en="BaZi vs. Zi Wei Dou Shu: Why Use Both?" tw="四柱八字 vs. 紫微斗數：為何雙盤互參最準確？" />
+      </h2>
+      <p class="mx-auto mt-3 max-w-2xl text-sm text-ash">
+        <TriText
+          en="BaZi maps your macro elemental weather and 10-year timing waves, while Zi Wei Dou Shu pinpoints how 14 classical stars activate specific life palaces like Career, Wealth, and Marriage."
+          tw="八字擅長宏觀五行平衡與大運起伏（看「天時與趨勢」），紫微斗數則將十四主星精準排入事業、財帛、夫妻等十二宮（看「領域與細節」），雙盤合參能交叉印證人生格局。"
+        />
+      </p>
+    </div>
+
+    <div class="celestial-card mt-8 overflow-x-auto rounded-2xl">
+      <table class="w-full min-w-[540px] border-collapse text-left text-sm">
+        <thead>
+          <tr class="border-b border-gold/20 bg-obsidian/70 text-xs uppercase tracking-wider text-gold">
+            <th class="px-5 py-4"><TriText en="Dimension" tw="對比維度" /></th>
+            <th class="px-5 py-4"><TriText en="BaZi (Four Pillars)" tw="四柱八字（BaZi）" /></th>
+            <th class="px-5 py-4"><TriText en="Zi Wei Dou Shu (12 Palaces)" tw="紫微斗數（十二宮）" /></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gold/10 text-ivory/85">
+          <tr>
+            <td class="px-5 py-4 font-semibold text-ivory"><TriText en="Core Structure" tw="核心架構" /></td>
+            <td class="px-5 py-4"><TriText en="4 Pillars (8 Characters) + Five Elements & 10 Gods" tw="年月日時四柱八字 ＋ 五行喜用神與十神" /></td>
+            <td class="px-5 py-4"><TriText en="12 Life Palaces + 14 Major Stars & Four Transformations" tw="命宮、財帛、官祿等十二宮 ＋ 十四主星與四化" /></td>
+          </tr>
+          <tr>
+            <td class="px-5 py-4 font-semibold text-ivory"><TriText en="Strongest Insight" tw="核心優勢" /></td>
+            <td class="px-5 py-4"><TriText en="Day Master archetype, Useful Gods, 80-Year Life K-Line" tw="日主原型、四季調候、80 年大運與流年 K 線" /></td>
+            <td class="px-5 py-4"><TriText en="Specific palace dynamics (Spouse, Wealth, Travel) & 2026 Transits" tw="具體宮位細節（夫妻、事業、遷移）與 2026 流年疊盤" /></td>
+          </tr>
+          <tr>
+            <td class="px-5 py-4 font-semibold text-ivory"><TriText en="Birth Time Role" tw="出生時間要求" /></td>
+            <td class="px-5 py-4"><TriText en="Year/Month/Day valid anytime; Hour completes 4th Pillar" tw="無時辰可看三柱；精確時間補齊時柱與晚年運" /></td>
+            <td class="px-5 py-4"><TriText en="Requires 2-hour Shichen (calibrated via True Solar Time)" tw="需準確兩小時時辰（本站內建真太陽時自動校準）" /></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
 
   <!-- Programmatic SEO Hub Preview: 10 Day Masters -->
   <section class="mx-auto mt-20 max-w-7xl px-4 sm:px-6 lg:px-8 no-print">
@@ -50,10 +136,7 @@ const faqs = [
           <TriText en="Explore the 10 Day Masters" tw="探索十天干日主原型" />
         </h2>
       </div>
-      <a
-        href="/day-master"
-        class="text-sm font-medium text-gold hover:underline"
-      >
+      <a href="/day-master" class="text-sm font-medium text-gold hover:underline">
         <TriText en="View All 10 Guides →" tw="查看全部 10 篇指南 →" />
       </a>
     </div>

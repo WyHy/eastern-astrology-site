@@ -16,12 +16,78 @@ interface Props {
 
 const { dm } = Astro.props;
 const meta = ELEMENT_META[dm.element];
+const pageUrl = `https://bazimap.pages.dev/day-master/${dm.slug}`;
+
+const fanOutFaqs = [
+  {
+    qEn: `What is ${dm.name.en} Day Master in BaZi?`,
+    qTw: `八字中的「${dm.name['zh-TW']}」日主代表什麼？`,
+    aEn: `${dm.name.en} (${dm.symbol}) is known as "${dm.archetype.en}". ${dm.tagline.en} ${dm.summary.en}`,
+    aTw: `${dm.name['zh-TW']}象徵「${dm.archetype['zh-TW']}」。${dm.tagline['zh-TW']} ${dm.summary['zh-TW']}`,
+  },
+  {
+    qEn: `What are the best careers for ${dm.name.en}?`,
+    qTw: `${dm.name['zh-TW']}最適合從事哪些事業與行業？`,
+    aEn: `${dm.name.en} thrives in ${dm.careerPaths.en.join('; ')}. Favorable aligned industries include ${meta.industries.en}.`,
+    aTw: `${dm.name['zh-TW']}最具優勢的發展賽道包括：${dm.careerPaths['zh-TW'].join('、')}，並特別契合${meta.industries['zh-TW']}等領域。`,
+  },
+  {
+    qEn: `What is ${dm.name.en} like in love and relationships?`,
+    qTw: `${dm.name['zh-TW']}在感情與婚姻中有什麼特質？`,
+    aEn: dm.relationshipStyle.en,
+    aTw: dm.relationshipStyle['zh-TW'],
+  },
+];
+
+const articleSchemas = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: `${dm.name.en} Day Master (${dm.archetype.en}) — Complete BaZi Guide`,
+    description: `${dm.tagline.en} Complete guide to ${dm.name.en}: personality, career paths, love style, and classical balancing wisdom.`,
+    author: {
+      '@type': 'Organization',
+      name: 'BaziMap Observatory',
+      url: 'https://bazimap.pages.dev/',
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: 'BaziMap Observatory',
+      logo: {
+        '@type': 'ImageObject',
+        url: 'https://bazimap.pages.dev/og-cover.png',
+      },
+    },
+    datePublished: '2026-12-12',
+    dateModified: '2026-12-13',
+    mainEntityOfPage: pageUrl,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://bazimap.pages.dev/' },
+      { '@type': 'ListItem', position: 2, name: '10 Day Masters', item: 'https://bazimap.pages.dev/day-master' },
+      { '@type': 'ListItem', position: 3, name: dm.name.en, item: pageUrl },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: fanOutFaqs.map((f) => ({
+      '@type': 'Question',
+      name: f.qEn,
+      acceptedAnswer: { '@type': 'Answer', text: f.aEn },
+    })),
+  },
+];
 ---
 
 <BaseLayout
   title={`${dm.name.en} Day Master (${dm.archetype.en}) — BaZi Meaning, Career & Love | BaziMap`}
   description={`${dm.tagline.en} Complete BaZi guide to ${dm.name.en}: personality, career paths, relationships, and favorable elements.`}
   canonicalPath={`/day-master/${dm.slug}`}
+  jsonLd={articleSchemas}
 >
   <article class="mx-auto max-w-4xl px-4 py-14 sm:px-6 lg:px-8 animate-fade-up">
     <a href="/day-master" class="text-xs font-medium text-gold hover:underline">
@@ -50,6 +116,19 @@ const meta = ELEMENT_META[dm.element];
         </h1>
       </div>
     </div>
+
+    <!-- BLUF Quick Answer Box (Inverted Pyramid for GEO / AI Overviews) -->
+    <aside class="celestial-card mt-8 rounded-2xl border-gold/35 bg-gold/5 p-5 sm:p-6">
+      <div class="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold">
+        <TriText en="Quick Answer · Core Definition" tw="一句話結論・核心定義" />
+      </div>
+      <p class="mt-2 text-sm leading-relaxed text-ivory">
+        <TriText
+          en={`${dm.name.en} (${dm.symbol}, ${dm.archetype.en}) is the ${dm.polarity} ${meta.en} Day Master in BaZi. ${dm.tagline.en} Best career arenas: ${dm.careerPaths.en.join(', ')}.`}
+          tw={`${dm.name['zh-TW']}（${dm.archetype['zh-TW']}）為八字十天干中的${dm.polarity === 'Yang' ? '陽' : '陰'}${meta['zh-TW']}日主。${dm.tagline['zh-TW']} 核心優勢賽道：${dm.careerPaths['zh-TW'].join('、')}。`}
+        />
+      </p>
+    </aside>
 
     <div class="gold-hairline my-8"></div>
 
@@ -125,6 +204,20 @@ const meta = ELEMENT_META[dm.element];
       <p class="text-base leading-relaxed text-ivory/90">
         <TriText en={dm.growthAdvice.en} tw={dm.growthAdvice['zh-TW']} />
       </p>
+    </section>
+
+    <!-- GEO Fan-Out Sub-Question Answer Blocks -->
+    <section class="mt-8 space-y-4">
+      {fanOutFaqs.map((item) => (
+        <div class="celestial-card rounded-2xl p-6">
+          <h2 class="font-serif text-xl font-semibold text-ivory">
+            <TriText en={item.qEn} tw={item.qTw} />
+          </h2>
+          <p class="mt-2 text-sm leading-relaxed text-ash">
+            <TriText en={item.aEn} tw={item.aTw} />
+          </p>
+        </div>
+      ))}
     </section>
 
     <!-- Conversion CTA -->
